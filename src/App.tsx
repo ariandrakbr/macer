@@ -1,37 +1,17 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { User } from 'firebase/auth';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check, MessageCircle, PackageCheck, ShieldAlert, ShoppingBag, Truck } from 'lucide-react';
 import { EXTRA_PACKING_FEE, PRODUCTS, SHIPPING_INFO, SHOPEE_STORE_URL, WHATSAPP_ORDER_URL } from './data/products';
-import {
-  ActiveTab,
-  CartItem,
-  LinkedSpreadsheet,
-  OrderRecord,
-  Product,
-  SheetRowOrder,
-  UserProfile,
-} from './types';
-import { getAccessToken, googleSignIn, initAuth, logout } from './lib/googleAuth';
-import {
-  appendOrdersToSheet,
-  createOrderSpreadsheet,
-  getSpreadsheetMeta,
-  readOrdersFromSheet,
-  SheetsApiError,
-} from './lib/googleSheets';
+import { ActiveTab, CartItem, OrderRecord, Product, UserProfile } from './types';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
 import { QuickViewModal } from './components/QuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
 import { SearchOverlay } from './components/SearchOverlay';
 import { AccountModal } from './components/AccountModal';
-import { SpreadsheetPanel } from './components/SpreadsheetPanel';
 
 const CART_STORAGE_KEY = 'macer_cart_v2';
 const ORDERS_STORAGE_KEY = 'macer_orders_v2';
 const USER_STORAGE_KEY = 'macer_user_v1';
-const SHEET_META_STORAGE_KEY = 'macer_linked_sheet_v1';
-const AUTO_SYNC_STORAGE_KEY = 'macer_auto_sync_v1';
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -75,7 +55,6 @@ function normalizeOrders(raw: unknown): OrderRecord[] {
       packingFee,
       subtotal,
       totalQty,
-      syncedToSheet: Boolean(obj.syncedToSheet),
       status: obj.status ?? 'Menunggu Konfirmasi',
     };
   });
@@ -97,31 +76,11 @@ export default function App() {
     readStorage<UserProfile | null>(USER_STORAGE_KEY, null)
   );
 
-  // Google Sheets OAuth & Sync State (token kept strictly in memory via googleAuth.ts)
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [needsAuth, setNeedsAuth] = useState(true);
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [googleUser, setGoogleUser] = useState<User | null>(null);
-
-  const [linkedSpreadsheet, setLinkedSpreadsheet] = useState<LinkedSpreadsheet | null>(() =>
-    readStorage<LinkedSpreadsheet | null>(SHEET_META_STORAGE_KEY, null)
-  );
-  const [autoSyncEnabled, setAutoSyncEnabled] = useState<boolean>(() =>
-    readStorage<boolean>(AUTO_SYNC_STORAGE_KEY, true)
-  );
-  const [sheetRows, setSheetRows] = useState<SheetRowOrder[]>([]);
-  const [isLoadingRows, setIsLoadingRows] = useState(false);
-  const [isMutatingSheet, setIsMutatingSheet] = useState(false);
-  const [sheetError, setSheetError] = useState<string | null>(null);
-  const [sheetStatus, setSheetStatus] = useState<string | null>(null);
-
   // Contact form state
   const [inquiryEmail, setInquiryEmail] = useState('');
   const [inquiryMessage, setInquiryMessage] = useState('');
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
 
-  // Persist non-sensitive local preferences/cart/orders
   useEffect(() => {
     try {
       window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
@@ -151,200 +110,10 @@ export default function App() {
   }, [user]);
 
   useEffect(() => {
-    try {
-      if (linkedSpreadsheet) {
-        window.localStorage.setItem(SHEET_META_STORAGE_KEY, JSON.stringify(linkedSpreadsheet));
-      } else {
-        window.localStorage.removeItem(SHEET_META_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [linkedSpreadsheet]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(AUTO_SYNC_STORAGE_KEY, JSON.stringify(autoSyncEnabled));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [autoSyncEnabled]);
-
-  useEffect(() => {
     if (!toastMessage) return;
     const timer = setTimeout(() => setToastMessage(null), 2800);
     return () => clearTimeout(timer);
   }, [toastMessage]);
-
-  const handleSheetsAuthError = useCallback((error: unknown, fallbackMsg: string) => {
-    if (error instanceof SheetsApiError && error.status === 401) {
-      setNeedsAuth(true);
-      setGoogleUser(null);
-      setAuthNotice('Sesi Google Sheets telah berakhir. Silakan masuk kembali untuk melanjutkan.');
-      setSheetError(null);
-      return;
-    }
-    setSheetError(error instanceof Error ? error.message : fallbackMsg);
-  }, []);
-
-  const refreshSheetRows = useCallback(
-    async (spreadsheet: LinkedSpreadsheet | null = linkedSpreadsheet) => {
-      const accessToken = getAccessToken();
-      if (!accessToken || !spreadsheet) return;
-      setIsLoadingRows(true);
-      setSheetError(null);
-      try {
-        const rows = await readOrdersFromSheet(
-          accessToken,
-          spreadsheet.spreadsheetId,
-          spreadsheet.sheetName
-        );
-        setSheetRows(rows);
-      } catch (err) {
-        handleSheetsAuthError(err, 'Gagal membaca data dari Google Sheets.');
-      } finally {
-        setIsLoadingRows(false);
-      }
-    },
-    [linkedSpreadsheet, handleSheetsAuthError]
-  );
-
-  // Initialize Firebase Google Auth listener
-  useEffect(() => {
-    const unsubscribe = initAuth(
-      (signedInUser) => {
-        setGoogleUser(signedInUser);
-        setNeedsAuth(false);
-        setIsCheckingAuth(false);
-      },
-      () => {
-        setGoogleUser(null);
-        setNeedsAuth(true);
-        setIsCheckingAuth(false);
-      }
-    );
-    return unsubscribe;
-  }, []);
-
-  // Load live spreadsheet rows once authenticated & sheet is linked
-  useEffect(() => {
-    if (!needsAuth && linkedSpreadsheet) {
-      void refreshSheetRows(linkedSpreadsheet);
-    } else if (needsAuth) {
-      setSheetRows([]);
-    }
-  }, [needsAuth, linkedSpreadsheet?.spreadsheetId, linkedSpreadsheet?.sheetName, refreshSheetRows]);
-
-  const handleGoogleSignIn = async () => {
-    setIsLoggingIn(true);
-    setAuthNotice(null);
-    setSheetError(null);
-    try {
-      const result = await googleSignIn();
-      setGoogleUser(result.user);
-      setNeedsAuth(false);
-      setToastMessage('Berhasil terhubung ke Google Sheets');
-    } catch {
-      setAuthNotice('Proses masuk dibatalkan atau diblokir. Izinkan pop-up browser lalu coba lagi.');
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
-  const handleGoogleSignOut = async () => {
-    await logout();
-    setGoogleUser(null);
-    setNeedsAuth(true);
-    setSheetRows([]);
-    setSheetStatus(null);
-    setSheetError(null);
-    setToastMessage('Koneksi Google Sheets diputus');
-  };
-
-  const handleCreateSpreadsheet = async () => {
-    const accessToken = getAccessToken();
-    if (!accessToken) {
-      setNeedsAuth(true);
-      setAuthNotice('Silakan masuk kembali ke Google Sheets terlebih dahulu.');
-      return;
-    }
-
-    setIsMutatingSheet(true);
-    setSheetError(null);
-    setSheetStatus(null);
-    try {
-      const created = await createOrderSpreadsheet(accessToken);
-      setLinkedSpreadsheet(created);
-      setSheetRows([]);
-      setSheetStatus(`Spreadsheet "${created.title}" berhasil dibuat dengan 13 kolom rekap pesanan.`);
-      setToastMessage('Spreadsheet Google Sheets berhasil dibuat');
-    } catch (err) {
-      handleSheetsAuthError(err, 'Gagal membuat spreadsheet baru.');
-    } finally {
-      setIsMutatingSheet(false);
-    }
-  };
-
-  const handleLinkSpreadsheet = async (spreadsheetId: string) => {
-    const accessToken = getAccessToken();
-    if (!accessToken) {
-      setNeedsAuth(true);
-      setAuthNotice('Silakan masuk kembali ke Google Sheets terlebih dahulu.');
-      return;
-    }
-
-    setIsMutatingSheet(true);
-    setSheetError(null);
-    setSheetStatus(null);
-    try {
-      const meta = await getSpreadsheetMeta(accessToken, spreadsheetId);
-      setLinkedSpreadsheet(meta);
-      setSheetStatus(`Terhubung ke "${meta.title}" (Tab: ${meta.sheetName}).`);
-      setToastMessage('Spreadsheet berhasil ditautkan');
-    } catch (err) {
-      handleSheetsAuthError(err, 'Gagal menautkan spreadsheet tersebut.');
-    } finally {
-      setIsMutatingSheet(false);
-    }
-  };
-
-  const handleUnlinkSpreadsheet = () => {
-    setLinkedSpreadsheet(null);
-    setSheetRows([]);
-    setSheetStatus(null);
-    setSheetError(null);
-    setToastMessage('Tautan spreadsheet dilepas');
-  };
-
-  const handleSyncLocalOrders = async (ordersToSync: OrderRecord[]) => {
-    const accessToken = getAccessToken();
-    if (!accessToken || !linkedSpreadsheet || ordersToSync.length === 0) return;
-
-    setIsMutatingSheet(true);
-    setSheetError(null);
-    setSheetStatus(null);
-    try {
-      await appendOrdersToSheet(
-        accessToken,
-        linkedSpreadsheet.spreadsheetId,
-        linkedSpreadsheet.sheetName,
-        ordersToSync
-      );
-      const syncedIds = new Set(ordersToSync.map((o) => o.id));
-      setOrders((prev) =>
-        prev.map((order) =>
-          syncedIds.has(order.id) ? { ...order, syncedToSheet: true } : order
-        )
-      );
-      setSheetStatus(`${ordersToSync.length} pesanan lokal berhasil ditambahkan ke Google Sheets.`);
-      await refreshSheetRows(linkedSpreadsheet);
-      setToastMessage(`${ordersToSync.length} pesanan disinkronkan ke Google Sheets`);
-    } catch (err) {
-      handleSheetsAuthError(err, 'Gagal menyinkronkan pesanan ke Google Sheets.');
-    } finally {
-      setIsMutatingSheet(false);
-    }
-  };
 
   const displayedProducts = useMemo(() => {
     if (activeTab === 'all') return PRODUCTS;
@@ -391,38 +160,9 @@ export default function App() {
     );
   };
 
-  const handleCompleteOrder = async (
-    order: OrderRecord
-  ): Promise<{ synced: boolean; error?: string }> => {
-    let synced = false;
-    let errorMessage: string | undefined;
-
-    const accessToken = getAccessToken();
-    if (!needsAuth && accessToken && linkedSpreadsheet && autoSyncEnabled) {
-      try {
-        await appendOrdersToSheet(
-          accessToken,
-          linkedSpreadsheet.spreadsheetId,
-          linkedSpreadsheet.sheetName,
-          [order]
-        );
-        synced = true;
-        setSheetStatus(`Pesanan baru ${order.id} otomatis tercatat ke Google Sheets.`);
-        void refreshSheetRows(linkedSpreadsheet);
-      } catch (err) {
-        if (err instanceof SheetsApiError && err.status === 401) {
-          setNeedsAuth(true);
-          setGoogleUser(null);
-          errorMessage = 'Sesi Google Sheets berakhir. Silakan hubungkan ulang.';
-        } else {
-          errorMessage = err instanceof Error ? err.message : 'Gagal menulis ke Google Sheets.';
-        }
-      }
-    }
-
-    setOrders((prev) => [{ ...order, syncedToSheet: synced }, ...prev]);
+  const handleCompleteOrder = (order: OrderRecord) => {
+    setOrders((prev) => [order, ...prev]);
     setCart([]);
-    return { synced, error: errorMessage };
   };
 
   const handleInquirySubmit = (e: FormEvent) => {
@@ -431,10 +171,6 @@ export default function App() {
     setInquirySubmitted(true);
     setInquiryEmail('');
     setInquiryMessage('');
-  };
-
-  const handleJumpToRekap = () => {
-    document.getElementById('rekap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -583,31 +319,6 @@ export default function App() {
             ))}
           </div>
         </section>
-
-        {/* Google Sheets Rekap Spreadsheet Checkout */}
-        <SpreadsheetPanel
-          isCheckingAuth={isCheckingAuth}
-          needsAuth={needsAuth}
-          isLoggingIn={isLoggingIn}
-          authNotice={authNotice}
-          googleUser={googleUser}
-          linkedSpreadsheet={linkedSpreadsheet}
-          autoSyncEnabled={autoSyncEnabled}
-          sheetRows={sheetRows}
-          isLoadingRows={isLoadingRows}
-          isMutating={isMutatingSheet}
-          sheetError={sheetError}
-          sheetStatus={sheetStatus}
-          localOrders={orders}
-          onSignIn={() => void handleGoogleSignIn()}
-          onSignOut={() => void handleGoogleSignOut()}
-          onCreateSpreadsheet={() => void handleCreateSpreadsheet()}
-          onLinkSpreadsheet={(id) => void handleLinkSpreadsheet(id)}
-          onUnlinkSpreadsheet={handleUnlinkSpreadsheet}
-          onRefreshRows={() => void refreshSheetRows()}
-          onSyncLocalOrders={(ordersToSync) => void handleSyncLocalOrders(ordersToSync)}
-          onToggleAutoSync={setAutoSyncEnabled}
-        />
 
         {/* Catatan, Pengiriman & Operasional */}
         <section
@@ -763,15 +474,11 @@ export default function App() {
         isOpen={cartOpen}
         items={cart}
         products={PRODUCTS}
-        defaultName={user?.name || googleUser?.displayName || ''}
-        linkedSpreadsheet={linkedSpreadsheet}
-        autoSyncEnabled={autoSyncEnabled}
-        isGoogleConnected={!needsAuth}
+        defaultName={user?.name || ''}
         onClose={() => setCartOpen(false)}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
         onCompleteOrder={handleCompleteOrder}
-        onJumpToRekap={handleJumpToRekap}
       />
 
       <SearchOverlay

@@ -60,31 +60,7 @@ export interface OrderRecord {
   packingFee: number;
   subtotal: number;
   totalQty: number;
-  syncedToSheet?: boolean;
   status: string;
-}
-
-export interface SheetRowOrder {
-  orderId: string;
-  timestamp: string;
-  customerName: string;
-  phone: string;
-  address: string;
-  city: string;
-  productSummary: string;
-  extraPacking: string;
-  totalQty: string;
-  productSubtotal: string;
-  packingFee: string;
-  totalAmount: string;
-  status: string;
-}
-
-export interface LinkedSpreadsheet {
-  spreadsheetId: string;
-  spreadsheetUrl: string;
-  title: string;
-  sheetName: string;
 }
 
 export interface UserProfile {

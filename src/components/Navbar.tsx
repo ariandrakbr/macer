@@ -13,7 +13,6 @@ interface NavbarProps {
 const NAV_LINKS = [
   { label: 'BERANDA', href: '#home' },
   { label: 'ETALASE', href: '#products' },
-  { label: 'REKAP', href: '#rekap' },
   { label: 'PENGIRIMAN', href: '#pengiriman' },
   { label: 'KONTAK', href: '#contact' },
 ];

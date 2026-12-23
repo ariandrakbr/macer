@@ -2,9 +2,6 @@ import { FormEvent, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
-  Download,
-  ExternalLink,
-  Loader2,
   MessageCircle,
   Minus,
   Plus,
@@ -19,8 +16,7 @@ import {
   formatRupiah,
   SHIPPING_INFO,
 } from '../data/products';
-import { downloadOrdersCsv } from '../lib/googleSheets';
-import { CartItem, LinkedSpreadsheet, OrderRecord, Product } from '../types';
+import { CartItem, OrderRecord, Product } from '../types';
 import { ProductMedia } from './ProductMedia';
 
 interface CartDrawerProps {
@@ -28,14 +24,10 @@ interface CartDrawerProps {
   items: CartItem[];
   products: Product[];
   defaultName?: string;
-  linkedSpreadsheet: LinkedSpreadsheet | null;
-  autoSyncEnabled: boolean;
-  isGoogleConnected: boolean;
   onClose: () => void;
   onUpdateQuantity: (productId: string, extraPacking: boolean, delta: number) => void;
   onRemoveItem: (productId: string, extraPacking: boolean) => void;
-  onCompleteOrder: (order: OrderRecord) => Promise<{ synced: boolean; error?: string }>;
-  onJumpToRekap: () => void;
+  onCompleteOrder: (order: OrderRecord) => void;
 }
 
 type DrawerStep = 'cart' | 'checkout' | 'confirmed';
@@ -45,14 +37,10 @@ export function CartDrawer({
   items,
   products,
   defaultName = '',
-  linkedSpreadsheet,
-  autoSyncEnabled,
-  isGoogleConnected,
   onClose,
   onUpdateQuantity,
   onRemoveItem,
   onCompleteOrder,
-  onJumpToRekap,
 }: CartDrawerProps) {
   const [step, setStep] = useState<DrawerStep>('cart');
   const [customerName, setCustomerName] = useState(defaultName);
@@ -60,9 +48,7 @@ export function CartDrawer({
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('Jakarta Selatan');
   const [formError, setFormError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastOrder, setLastOrder] = useState<OrderRecord | null>(null);
-  const [syncResult, setSyncResult] = useState<{ synced: boolean; error?: string } | null>(null);
 
   useEffect(() => {
     if (defaultName && !customerName) {
@@ -73,10 +59,7 @@ export function CartDrawer({
   useEffect(() => {
     if (!isOpen) {
       const timeout = setTimeout(() => {
-        if (step === 'confirmed') {
-          setStep('cart');
-          setSyncResult(null);
-        }
+        if (step === 'confirmed') setStep('cart');
         setFormError('');
       }, 200);
       return () => clearTimeout(timeout);
@@ -120,7 +103,7 @@ export function CartDrawer({
   const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
   const shippingProgress = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
 
-  const handleSubmitOrder = async (e: FormEvent) => {
+  const handleSubmitOrder = (e: FormEvent) => {
     e.preventDefault();
     if (!customerName.trim() || !phone.trim() || !address.trim() || !city.trim()) {
       setFormError('Mohon lengkapi seluruh alamat dan data penerima.');
@@ -128,7 +111,6 @@ export function CartDrawer({
     }
 
     setFormError('');
-    setIsSubmitting(true);
     const now = new Date();
     const formattedDate = now.toLocaleString('id-ID', {
       day: '2-digit',
@@ -159,14 +141,9 @@ export function CartDrawer({
       status: 'Menunggu Konfirmasi',
     };
 
-    try {
-      const result = await onCompleteOrder(record);
-      setLastOrder({ ...record, syncedToSheet: result.synced });
-      setSyncResult(result);
-      setStep('confirmed');
-    } finally {
-      setIsSubmitting(false);
-    }
+    setLastOrder(record);
+    onCompleteOrder(record);
+    setStep('confirmed');
   };
 
   return (
@@ -346,13 +323,6 @@ export function CartDrawer({
                 {SHIPPING_INFO.weekdays} {SHIPPING_INFO.unboxingNote}
               </p>
 
-              {isGoogleConnected && linkedSpreadsheet && autoSyncEnabled && (
-                <div className="rounded-lg bg-[#F7F7F7] px-3.5 py-2.5 text-[12px] text-black/75">
-                  Output checkout akan otomatis dicatat ke{' '}
-                  <strong className="text-black">{linkedSpreadsheet.title}</strong>.
-                </div>
-              )}
-
               <div className="space-y-1.5">
                 <label htmlFor="checkout-name" className="block text-[12px] font-semibold text-black">
                   Nama Lengkap
@@ -438,11 +408,9 @@ export function CartDrawer({
               </div>
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3 rounded-lg bg-black text-white text-[13px] font-semibold hover:bg-black/85 disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-lg bg-black text-white text-[13px] font-semibold hover:bg-black/85 transition-colors cursor-pointer"
               >
-                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{isSubmitting ? 'Menyimpan Pesanan...' : 'Buat Pesanan'}</span>
+                Buat Pesanan
               </button>
             </div>
           </form>
@@ -466,55 +434,6 @@ export function CartDrawer({
                   </p>
                 </div>
               </div>
-
-              {/* Google Sheets Sync Status */}
-              {syncResult?.synced && linkedSpreadsheet ? (
-                <div className="rounded-lg bg-[#F7F7F7] border border-black/10 p-3.5 text-[12.5px] space-y-1.5">
-                  <p className="font-semibold text-black">
-                    Tersimpan ke Google Sheets
-                  </p>
-                  <p className="text-black/65">
-                    Baris pesanan sudah ditambahkan ke <strong>{linkedSpreadsheet.title}</strong>.
-                  </p>
-                  <a
-                    href={linkedSpreadsheet.spreadsheetUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-black underline underline-offset-4"
-                  >
-                    <span>Buka Spreadsheet</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              ) : (
-                <div className="rounded-lg bg-[#F7F7F7] border border-black/10 p-3.5 text-[12.5px] space-y-2">
-                  <p className="text-black/75">
-                    {syncResult?.error
-                      ? `Belum tersinkron ke Google Sheets: ${syncResult.error}`
-                      : 'Pesanan tersimpan lokal. Hubungkan Google Sheets atau unduh CSV di bagian Rekap.'}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => downloadOrdersCsv([lastOrder])}
-                      className="inline-flex items-center gap-1 font-semibold text-black underline underline-offset-4 cursor-pointer"
-                    >
-                      <Download className="w-3 h-3" />
-                      <span>Unduh CSV</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onJumpToRekap();
-                      }}
-                      className="font-semibold text-black underline underline-offset-4 cursor-pointer"
-                    >
-                      Atur Google Sheets
-                    </button>
-                  </div>
-                </div>
-              )}
 
               <div className="rounded-lg bg-[#F7F7F7] p-4 space-y-2.5">
                 <p className="text-[12px] font-semibold text-black">Ringkasan Pesanan</p>
