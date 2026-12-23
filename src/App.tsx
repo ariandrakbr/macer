@@ -253,20 +253,20 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSelectedProduct(PRODUCTS[0])}
-                className="group relative w-full max-w-[360px] aspect-square bg-white rounded-lg flex items-center justify-center p-2 overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                className="group relative w-full max-w-[360px] aspect-square bg-white rounded-lg flex items-center justify-center p-0 md:p-2 overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                 aria-label="Lihat detail Macer Blue Haven Extrait de Parfum 30ml"
               >
                 <img
                   src={PRODUCTS[0].image}
                   alt={PRODUCTS[0].title}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.02] transition-all duration-300 ease-out group-hover:opacity-0 group-hover:scale-[0.97]"
+                  className="w-full h-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.02] opacity-0 md:opacity-100 transition-all duration-300 ease-out md:group-hover:opacity-0 md:group-hover:scale-[0.97]"
                 />
                 <img
                   src={PRODUCTS[0].boxImage}
                   alt={`${PRODUCTS[0].title} dengan kemasan box`}
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover rounded-lg opacity-0 scale-[1.04] transition-all duration-500 ease-out group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 pointer-events-none"
+                  className="absolute inset-0 w-full h-full object-cover rounded-lg opacity-100 scale-100 md:opacity-0 md:scale-[1.04] transition-all duration-500 ease-out md:group-hover:opacity-100 md:group-hover:scale-100 md:group-focus-visible:opacity-100 md:group-focus-visible:scale-100 pointer-events-none"
                 />
               </button>
             </ScrollReveal>
