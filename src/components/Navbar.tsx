@@ -43,14 +43,17 @@ export function Navbar({
         <a
           href="#home"
           aria-label="MACER Beranda"
-          className="flex items-center w-[156px] sm:w-[178px] h-12 md:h-14 overflow-hidden shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-sm"
+          className="flex items-center gap-2.5 sm:gap-3 shrink-0 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-sm"
         >
           <img
-            src="/src/assets/images/macer_navbar_logo_1798041535805.jpg"
-            alt="MACER"
+            src="/assets/aistudio/image_9b682238.png"
+            alt="Logo MACER"
             referrerPolicy="no-referrer"
-            className="w-full h-auto object-contain scale-[1.18] origin-center mix-blend-multiply select-none"
+            className="w-9 h-9 sm:w-10 sm:h-10 object-contain mix-blend-multiply select-none shrink-0"
           />
+          <span className="text-[17px] sm:text-[19px] font-extrabold tracking-[0.26em] text-black uppercase leading-none select-none">
+            MACER
+          </span>
         </a>
 
         {/* Primary navigation links */}
