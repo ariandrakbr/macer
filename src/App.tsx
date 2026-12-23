@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import { ArrowRight, Check, MessageCircle, PackageCheck, ShieldAlert, ShoppingBag, Truck } from 'lucide-react';
 import { EXTRA_PACKING_FEE, PRODUCTS, SHIPPING_INFO, SHOPEE_STORE_URL, WHATSAPP_ORDER_URL } from './data/products';
+import { auth, signOutFromFirebase } from './lib/firebase';
 import { ActiveTab, CartItem, OrderRecord, Product, UserProfile } from './types';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
@@ -8,6 +10,7 @@ import { QuickViewModal } from './components/QuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
 import { SearchOverlay } from './components/SearchOverlay';
 import { AccountModal } from './components/AccountModal';
+import { ScrollReveal } from './components/ScrollReveal';
 
 const CART_STORAGE_KEY = 'macer_cart_v2';
 const ORDERS_STORAGE_KEY = 'macer_orders_v2';
@@ -110,6 +113,26 @@ export default function App() {
   }, [user]);
 
   useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        setUser({
+          uid: firebaseUser.uid,
+          name:
+            firebaseUser.displayName?.trim() ||
+            firebaseUser.email?.split('@')[0] ||
+            'Pelanggan Macer',
+          email: firebaseUser.email || '',
+          photoURL: firebaseUser.photoURL || undefined,
+          provider: 'google',
+        });
+      } else {
+        setUser((prev) => (prev?.provider === 'google' ? null : prev));
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
     if (!toastMessage) return;
     const timer = setTimeout(() => setToastMessage(null), 2800);
     return () => clearTimeout(timer);
@@ -178,6 +201,7 @@ export default function App() {
       <Navbar
         cartCount={cartCount}
         isSignedIn={Boolean(user)}
+        userPhotoURL={user?.photoURL}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenAccount={() => setAccountOpen(true)}
         onOpenCart={() => setCartOpen(true)}
@@ -188,7 +212,7 @@ export default function App() {
         {/* Minimalist Storefront Hero */}
         <section className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-10 pb-8 md:pt-14 md:pb-12 border-b border-black/[0.08]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div className="lg:col-span-7 space-y-5">
+            <ScrollReveal direction="up" className="lg:col-span-7 space-y-5">
               <p className="text-[12px] font-medium tracking-[0.16em] text-[#6B7280] uppercase">
                 Extrait de Parfum 30 ml · Made in Indonesia
               </p>
@@ -223,23 +247,29 @@ export default function App() {
                   <span>Beli di Shopee</span>
                 </a>
               </div>
-            </div>
+            </ScrollReveal>
 
-            <div className="lg:col-span-5 flex items-center justify-center lg:justify-end">
+            <ScrollReveal direction="left" delay={120} className="lg:col-span-5 flex items-center justify-center lg:justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedProduct(PRODUCTS[0])}
-                className="group w-full max-w-[360px] aspect-square bg-white rounded-lg flex items-center justify-center p-2 transition-transform duration-300 ease-out hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                className="group relative w-full max-w-[360px] aspect-square bg-white rounded-lg flex items-center justify-center p-2 overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                 aria-label="Lihat detail Macer Blue Haven Extrait de Parfum 30ml"
               >
                 <img
                   src={PRODUCTS[0].image}
                   alt={PRODUCTS[0].title}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.02] group-hover:scale-[1.03] transition-transform duration-300"
+                  className="w-full h-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.02] transition-all duration-300 ease-out group-hover:opacity-0 group-hover:scale-[0.97]"
+                />
+                <img
+                  src={PRODUCTS[0].boxImage}
+                  alt={`${PRODUCTS[0].title} dengan kemasan box`}
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 w-full h-full object-cover rounded-lg opacity-0 scale-[1.04] transition-all duration-500 ease-out group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 pointer-events-none"
                 />
               </button>
-            </div>
+            </ScrollReveal>
           </div>
         </section>
 
@@ -248,7 +278,8 @@ export default function App() {
           id="products"
           className="scroll-mt-20 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-12 md:py-16"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-4 mb-8">
+          <ScrollReveal direction="up">
+            <div className="flex flex-wrap items-baseline justify-between gap-4 mb-8">
             <div
               role="tablist"
               aria-label="Filter kategori parfum"
@@ -305,17 +336,24 @@ export default function App() {
               {displayedProducts.length} Produk · Extrait 30 ml
             </button>
           </div>
+          </ScrollReveal>
 
           <div
             key={activeTab}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7 animate-fade-slide-up"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7"
           >
-            {displayedProducts.map((product) => (
-              <ProductCard
+            {displayedProducts.map((product, index) => (
+              <ScrollReveal
                 key={product.id}
-                product={product}
-                onSelect={setSelectedProduct}
-              />
+                direction="up"
+                delay={(index % 3) * 90}
+                className="h-full"
+              >
+                <ProductCard
+                  product={product}
+                  onSelect={setSelectedProduct}
+                />
+              </ScrollReveal>
             ))}
           </div>
         </section>
@@ -327,7 +365,7 @@ export default function App() {
         >
           <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-14 md:py-16">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12">
-              <div className="space-y-2.5">
+              <ScrollReveal direction="up" delay={0} className="space-y-2.5">
                 <Truck className="w-5 h-5 text-black" strokeWidth={1.6} />
                 <h2 className="text-[16px] font-bold text-black">Pengiriman &amp; Operasional</h2>
                 <p className="text-[14px] leading-relaxed text-black/70">
@@ -336,23 +374,23 @@ export default function App() {
                 <p className="text-[13px] leading-relaxed text-[#6B7280]">
                   {SHIPPING_INFO.holidays}
                 </p>
-              </div>
+              </ScrollReveal>
 
-              <div className="space-y-2.5">
+              <ScrollReveal direction="up" delay={100} className="space-y-2.5">
                 <PackageCheck className="w-5 h-5 text-black" strokeWidth={1.6} />
                 <h2 className="text-[16px] font-bold text-black">Keamanan Paket</h2>
                 <p className="text-[14px] leading-relaxed text-black/70">
                   {SHIPPING_INFO.packingNote} Opsi ekstra packing tersedia langsung di setiap halaman detail produk (+Rp {EXTRA_PACKING_FEE.toLocaleString('id-ID')}).
                 </p>
-              </div>
+              </ScrollReveal>
 
-              <div className="space-y-2.5">
+              <ScrollReveal direction="up" delay={200} className="space-y-2.5">
                 <ShieldAlert className="w-5 h-5 text-black" strokeWidth={1.6} />
                 <h2 className="text-[16px] font-bold text-black">Ketentuan Komplain</h2>
                 <p className="text-[14px] leading-relaxed text-black/70">
                   {SHIPPING_INFO.unboxingNote} Rekam dari kondisi paket tersegel hingga botol terlihat jelas tanpa jeda.
                 </p>
-              </div>
+              </ScrollReveal>
             </div>
           </div>
         </section>
@@ -364,60 +402,61 @@ export default function App() {
         className="scroll-mt-20 border-t border-black/10 bg-white"
       >
         <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-12 md:py-16">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8">
-            <div className="md:col-span-4 space-y-3">
-              <p className="text-[18px] font-extrabold tracking-[0.26em] text-black uppercase">
-                MACER
-              </p>
-              <p className="text-[13px] leading-relaxed text-[#6B7280] max-w-[32ch]">
-                Extrait de Parfum 30 ml · Made in Indonesia. Diformulasikan untuk daya tahan lama dan jejak aroma yang berkelas.
-              </p>
-              <p className="text-[13px] font-medium text-black">
-                atelier@macer.id
-              </p>
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <a
-                  href={SHOPEE_STORE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#C93A12] text-white text-[13px] font-semibold hover:bg-[#AE320F] transition-colors whitespace-nowrap"
-                >
-                  <ShoppingBag className="w-4 h-4" strokeWidth={1.8} />
-                  <span>Beli di Shopee</span>
-                </a>
-                <a
-                  href={WHATSAPP_ORDER_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#187E3C] text-white text-[13px] font-semibold hover:bg-[#146932] transition-colors whitespace-nowrap"
-                >
-                  <MessageCircle className="w-4 h-4" strokeWidth={1.8} />
-                  <span>WhatsApp</span>
-                </a>
+          <ScrollReveal direction="up">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8">
+              <div className="md:col-span-4 space-y-3">
+                <p className="text-[18px] font-extrabold tracking-[0.26em] text-black uppercase">
+                  MACER
+                </p>
+                <p className="text-[13px] leading-relaxed text-[#6B7280] max-w-[32ch]">
+                  Extrait de Parfum 30 ml · Made in Indonesia. Diformulasikan untuk daya tahan lama dan jejak aroma yang berkelas.
+                </p>
+                <p className="text-[13px] font-medium text-black">
+                  atelier@macer.id
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <a
+                    href={SHOPEE_STORE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#C93A12] text-white text-[13px] font-semibold hover:bg-[#AE320F] transition-colors whitespace-nowrap"
+                  >
+                    <ShoppingBag className="w-4 h-4" strokeWidth={1.8} />
+                    <span>Beli di Shopee</span>
+                  </a>
+                  <a
+                    href={WHATSAPP_ORDER_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#187E3C] text-white text-[13px] font-semibold hover:bg-[#146932] transition-colors whitespace-nowrap"
+                  >
+                    <MessageCircle className="w-4 h-4" strokeWidth={1.8} />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
               </div>
-            </div>
 
-            <div className="md:col-span-3 space-y-3">
-              <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-black">
-                Etalase
-              </p>
-              <ul className="space-y-2 text-[13px] text-[#6B7280]">
-                {PRODUCTS.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProduct(item)}
-                      className="hover:text-black transition-colors cursor-pointer"
-                    >
-                      Macer {item.shortName}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+              <div className="md:col-span-3 space-y-3">
+                <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-black">
+                  Etalase
+                </p>
+                <ul className="space-y-2 text-[13px] text-[#6B7280]">
+                  {PRODUCTS.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProduct(item)}
+                        className="hover:text-black transition-colors cursor-pointer"
+                      >
+                        Macer {item.shortName}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-            <div className="md:col-span-5 space-y-3">
-              <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-black">
+              <div className="md:col-span-5 space-y-3">
+                <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-black">
                 Hubungi Kami
               </p>
               {inquirySubmitted ? (
@@ -455,6 +494,7 @@ export default function App() {
               )}
             </div>
           </div>
+          </ScrollReveal>
 
           <div className="mt-12 pt-6 border-t border-black/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#6B7280]">
             <span>© {new Date().getFullYear()} Macer Extrait de Parfum. Hak cipta dilindungi.</span>
@@ -493,8 +533,22 @@ export default function App() {
         user={user}
         orders={orders}
         onClose={() => setAccountOpen(false)}
-        onSignIn={(profile) => setUser(profile)}
-        onSignOut={() => setUser(null)}
+        onSignIn={(profile) => {
+          setUser(profile);
+          setToastMessage(`Berhasil masuk sebagai ${profile.name}`);
+        }}
+        onSignOut={async () => {
+          const isGoogle = user?.provider === 'google';
+          setUser(null);
+          if (isGoogle) {
+            try {
+              await signOutFromFirebase();
+            } catch {
+              // Ignore sign-out errors
+            }
+          }
+          setToastMessage('Anda telah keluar dari akun');
+        }}
       />
 
       {/* Floating WhatsApp Order Button */}

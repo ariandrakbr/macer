@@ -19,9 +19,9 @@ interface QuickViewModalProps {
   onAddToCart: (product: Product, extraPacking: boolean, quantity: number) => void;
 }
 
-type GalleryView = 'studio' | 'mood' | 'card';
+type GalleryView = 'studio' | 'box' | 'mood' | 'card';
 
-const GALLERY_ORDER: GalleryView[] = ['studio', 'mood', 'card'];
+const GALLERY_ORDER: GalleryView[] = ['studio', 'box', 'mood', 'card'];
 
 export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModalProps) {
   const [galleryView, setGalleryView] = useState<GalleryView>('studio');
@@ -103,7 +103,7 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
           <X className="w-4 h-4" strokeWidth={1.8} />
         </button>
 
-        {/* Left: Interactive 3-Slide Gallery (Studio Packshot, Mood & Notes, Scent Profile Card) */}
+        {/* Left: Interactive 4-Slide Gallery (Studio Packshot, Box Packaging, Mood & Notes, Scent Profile Card) */}
         <div className="lg:col-span-6 bg-white p-5 sm:p-8 lg:border-r border-black/[0.08] flex flex-col justify-between gap-4">
           <div className="relative w-full aspect-square bg-white rounded-lg flex items-center justify-center overflow-hidden group">
             {product.soldOut && (
@@ -125,6 +125,25 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.02] p-2 sm:p-4 animate-fade-in"
               />
+            )}
+
+            {galleryView === 'box' && (
+              <div key="box" className="relative w-full h-full animate-fade-in">
+                <img
+                  src={product.boxImage}
+                  alt={`${product.title} dengan kemasan box eksklusif`}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover rounded-lg"
+                />
+                <div className="absolute inset-x-0 bottom-0 rounded-b-lg bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 sm:p-5">
+                  <p className="text-[11px] font-medium tracking-[0.08em] uppercase text-white/80">
+                    Kemasan Eksklusif
+                  </p>
+                  <p className="mt-1 text-[13px] font-medium leading-snug text-white">
+                    Rigid box matte black dengan emblem emas Macer &amp; laci tarik pita
+                  </p>
+                </div>
+              </div>
             )}
 
             {galleryView === 'mood' && (
@@ -176,12 +195,12 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
             </button>
           </div>
 
-          {/* 3-Thumbnail Switcher */}
-          <div className="grid grid-cols-3 gap-2.5">
+          {/* 4-Thumbnail Switcher */}
+          <div className="grid grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => setGalleryView('studio')}
-              className={`flex flex-col items-center gap-1.5 p-2 rounded-lg border transition-colors cursor-pointer ${
+              className={`flex flex-col items-center gap-1.5 p-1.5 sm:p-2 rounded-lg border transition-colors cursor-pointer ${
                 galleryView === 'studio'
                   ? 'border-black bg-[#F7F7F7]'
                   : 'border-black/10 hover:border-black/35 bg-white'
@@ -195,15 +214,37 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
                   className="w-full h-full object-contain mix-blend-multiply p-1"
                 />
               </div>
-              <span className="text-[11px] font-semibold text-black whitespace-nowrap">
+              <span className="text-[10.5px] sm:text-[11px] font-semibold text-black whitespace-nowrap">
                 Botol
               </span>
             </button>
 
             <button
               type="button"
+              onClick={() => setGalleryView('box')}
+              className={`flex flex-col items-center gap-1.5 p-1.5 sm:p-2 rounded-lg border transition-colors cursor-pointer ${
+                galleryView === 'box'
+                  ? 'border-black bg-[#F7F7F7]'
+                  : 'border-black/10 hover:border-black/35 bg-white'
+              }`}
+            >
+              <div className="w-full aspect-[4/3] rounded bg-black flex items-center justify-center overflow-hidden">
+                <img
+                  src={product.boxImage}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="text-[10.5px] sm:text-[11px] font-semibold text-black whitespace-nowrap">
+                Kemasan
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setGalleryView('mood')}
-              className={`flex flex-col items-center gap-1.5 p-2 rounded-lg border transition-colors cursor-pointer ${
+              className={`flex flex-col items-center gap-1.5 p-1.5 sm:p-2 rounded-lg border transition-colors cursor-pointer ${
                 galleryView === 'mood'
                   ? 'border-black bg-[#F7F7F7]'
                   : 'border-black/10 hover:border-black/35 bg-white'
@@ -217,7 +258,7 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
                   className="w-full h-full object-cover"
                 />
               </div>
-              <span className="text-[11px] font-semibold text-black whitespace-nowrap">
+              <span className="text-[10.5px] sm:text-[11px] font-semibold text-black whitespace-nowrap">
                 Suasana
               </span>
             </button>
@@ -225,7 +266,7 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
             <button
               type="button"
               onClick={() => setGalleryView('card')}
-              className={`flex flex-col items-center gap-1.5 p-2 rounded-lg border transition-colors cursor-pointer ${
+              className={`flex flex-col items-center gap-1.5 p-1.5 sm:p-2 rounded-lg border transition-colors cursor-pointer ${
                 galleryView === 'card'
                   ? 'border-black bg-[#F7F7F7]'
                   : 'border-black/10 hover:border-black/35 bg-white'
@@ -239,7 +280,7 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
                   className="w-full h-full object-cover"
                 />
               </div>
-              <span className="text-[11px] font-semibold text-black whitespace-nowrap">
+              <span className="text-[10.5px] sm:text-[11px] font-semibold text-black whitespace-nowrap">
                 Kartu Aroma
               </span>
             </button>

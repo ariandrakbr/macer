@@ -14,17 +14,24 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
       onClick={() => onSelect(product)}
       className="group text-left flex flex-col h-full rounded-lg overflow-hidden bg-[#F7F7F7] border border-black/[0.06] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 cursor-pointer"
     >
-      {/* Top half: pure white product image stage */}
+      {/* Top half: pure white product image stage with boxed packaging reveal on hover */}
       <div className="relative w-full aspect-square bg-white flex items-center justify-center p-5 sm:p-7 overflow-hidden">
         {product.soldOut && (
-          <span className="absolute top-3.5 left-3.5 z-10 px-2.5 py-1 rounded-full bg-[#8E9299] text-white text-[11px] font-semibold leading-none tracking-[0.02em]">
+          <span className="absolute top-3.5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-[#8E9299] text-white text-[11px] font-semibold leading-none tracking-[0.02em]">
             Habis
           </span>
         )}
 
         <ProductMedia
           product={product}
-          className="group-hover:scale-[1.04]"
+          className="transition-all duration-300 ease-out group-hover:opacity-0 group-hover:scale-[0.97] group-focus-visible:opacity-0"
+        />
+
+        <img
+          src={product.boxImage}
+          alt={`${product.title} dengan kemasan box`}
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 z-10 w-full h-full object-cover opacity-0 scale-[1.04] transition-all duration-500 ease-out group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 pointer-events-none"
         />
       </div>
 

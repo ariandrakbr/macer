@@ -4,6 +4,7 @@ import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 interface NavbarProps {
   cartCount: number;
   isSignedIn: boolean;
+  userPhotoURL?: string;
   onOpenSearch: () => void;
   onOpenAccount: () => void;
   onOpenCart: () => void;
@@ -20,6 +21,7 @@ const NAV_LINKS = [
 export function Navbar({
   cartCount,
   isSignedIn,
+  userPhotoURL,
   onOpenSearch,
   onOpenAccount,
   onOpenCart,
@@ -85,12 +87,23 @@ export function Navbar({
             aria-label="Akun saya"
             className="relative w-10 h-10 flex items-center justify-center rounded-full text-black hover:bg-black/[0.04] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black cursor-pointer"
           >
-            <User className="w-[18px] h-[18px]" strokeWidth={1.6} />
-            {isSignedIn && (
-              <span
-                aria-hidden="true"
-                className="w-1.5 h-1.5 rounded-full bg-black absolute top-2 right-2"
+            {isSignedIn && userPhotoURL ? (
+              <img
+                src={userPhotoURL}
+                alt="Foto profil"
+                referrerPolicy="no-referrer"
+                className="w-6 h-6 rounded-full object-cover border border-black/15"
               />
+            ) : (
+              <>
+                <User className="w-[18px] h-[18px]" strokeWidth={1.6} />
+                {isSignedIn && (
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-black absolute top-2 right-2"
+                  />
+                )}
+              </>
             )}
           </button>
 

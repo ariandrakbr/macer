@@ -22,6 +22,7 @@ export interface Product {
   price: number;
   soldOut: boolean;
   image: string;
+  boxImage: string;
   moodImage: string;
   moodCaption: string;
   detailCardImage: string;
@@ -64,6 +65,9 @@ export interface OrderRecord {
 }
 
 export interface UserProfile {
+  uid?: string;
   name: string;
   email: string;
+  photoURL?: string;
+  provider?: 'google' | 'local';
 }
