@@ -7,6 +7,7 @@ import { ActiveTab, CartItem, OrderRecord, Product, UserProfile } from './types'
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ProductCard } from './components/ProductCard';
+import { FragranceRecommender } from './components/FragranceRecommender';
 import { QuickViewModal } from './components/QuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
 import { SearchOverlay } from './components/SearchOverlay';
@@ -300,6 +301,12 @@ export default function App() {
           </div>
           </div>
         </section>
+
+        {/* Saran & Rekomendasi Parfum */}
+        <FragranceRecommender
+          onSelect={setSelectedProduct}
+          onBuy={(p) => handleAddToCart(p, false, 1)}
+        />
 
         {/* Catatan, Pengiriman & Operasional */}
         <section
