@@ -1,0 +1,607 @@
+diff --git a/package.json b/package.json
+index 9d1d720..6f1a6c9 100644
+--- a/package.json
++++ b/package.json
+@@ -20,17 +20,19 @@
+     "lucide-react": "^0.546.0",
+     "react": "^19.0.1",
+     "react-dom": "^19.0.1",
++    "three": "^0.180.0",
+     "vite": "^8.3.0"
+   },
+   "devDependencies": {
++    "@types/express": "^4.17.21",
+     "@types/node": "^22.14.0",
+     "@types/react": "^19.3.0",
+     "@types/react-dom": "^19.3.0",
++    "@types/three": "^0.180.0",
+     "autoprefixer": "^10.4.21",
+     "esbuild": "^0.25.0",
+     "tailwindcss": "^4.3.3",
+     "tsx": "^4.21.0",
+-    "typescript": "^7.0.2",
+-    "@types/express": "^4.17.21"
++    "typescript": "^7.0.2"
+   }
+ }
+diff --git a/src/App.tsx b/src/App.tsx
+index 14b0b12..e847fb7 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,10 +1,11 @@
+ import { FormEvent, useEffect, useMemo, useState } from 'react';
+ import { onAuthStateChanged } from 'firebase/auth';
+-import { ArrowRight, Check, MessageCircle, PackageCheck, ShieldAlert, ShoppingBag, Truck } from 'lucide-react';
++import { Check, MessageCircle, PackageCheck, ShieldAlert, ShoppingBag, Truck } from 'lucide-react';
+ import { EXTRA_PACKING_FEE, PRODUCTS, SHIPPING_INFO, SHOPEE_STORE_URL, WHATSAPP_ORDER_URL } from './data/products';
+ import { auth, signOutFromFirebase } from './lib/firebase';
+ import { ActiveTab, CartItem, OrderRecord, Product, UserProfile } from './types';
+ import { Navbar } from './components/Navbar';
++import { Hero } from './components/Hero';
+ import { ProductCard } from './components/ProductCard';
+ import { QuickViewModal } from './components/QuickViewModal';
+ import { CartDrawer } from './components/CartDrawer';
+@@ -209,75 +210,15 @@ export default function App() {
+       />
+ 
+       <main className="flex-1">
+-        {/* Minimalist Storefront Hero */}
+-        <section className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-10 pb-8 md:pt-14 md:pb-12 border-b border-black/[0.08]">
+-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+-            <ScrollReveal direction="up" className="lg:col-span-7 space-y-5">
+-              <p className="text-[12px] font-medium tracking-[0.16em] text-[#6B7280] uppercase">
+-                Extrait de Parfum 30 ml · Made in Indonesia
+-              </p>
+-              <h1 className="text-[clamp(2rem,3.8vw,3.2rem)] font-bold leading-[1.1] tracking-[-0.025em] text-black [text-wrap:balance]">
+-                Enam karakter aroma untuk kehadiran yang tenang dan berkelas.
+-              </h1>
+-              <p className="text-[15px] leading-[1.68] text-black/65 max-w-[56ch]">
+-                Koleksi resmi Macer Extrait de Parfum dalam botol 30 ml — mulai dari kesegaran tropis Blue Haven hingga kedalaman oud Amber Intense.
+-              </p>
+-              <div className="pt-1 flex flex-wrap items-center gap-3.5 sm:gap-4">
+-                <a
+-                  href="#products"
+-                  onClick={() => setActiveTab('all')}
+-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-black text-white text-[13px] font-semibold tracking-[0.02em] hover:bg-black/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 whitespace-nowrap"
+-                >
+-                  <span>Lihat Etalase</span>
+-                  <ArrowRight className="w-4 h-4" strokeWidth={1.8} />
+-                </a>
+-                <a
+-                  href={SHOPEE_STORE_URL}
+-                  target="_blank"
+-                  rel="noopener noreferrer"
+-                  aria-label="Beli di Shopee"
+-                  className="inline-flex items-center gap-2.5 h-[44px] px-5 rounded-lg bg-white border border-black/15 text-black text-[13px] font-semibold tracking-[0.02em] hover:border-[#EE4D2D] hover:bg-[#FFF5F2] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 whitespace-nowrap"
+-                >
+-                  <img
+-                    src="/assets/aistudio/image_7c72fea5.png"
+-                    alt="Shopee"
+-                    referrerPolicy="no-referrer"
+-                    className="h-7 w-auto object-contain shrink-0"
+-                  />
+-                  <span>Beli di Shopee</span>
+-                </a>
+-              </div>
+-            </ScrollReveal>
+-
+-            <ScrollReveal direction="left" delay={120} className="lg:col-span-5 flex items-center justify-center lg:justify-end">
+-              <button
+-                type="button"
+-                onClick={() => setSelectedProduct(PRODUCTS[0])}
+-                className="group relative w-full max-w-[360px] aspect-square bg-white rounded-lg flex items-center justify-center p-0 md:p-2 overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+-                aria-label="Lihat detail Macer Blue Haven Extrait de Parfum 30ml"
+-              >
+-                <img
+-                  src={PRODUCTS[0].image}
+-                  alt={PRODUCTS[0].title}
+-                  referrerPolicy="no-referrer"
+-                  className="w-full h-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.02] opacity-0 md:opacity-100 transition-all duration-300 ease-out md:group-hover:opacity-0 md:group-hover:scale-[0.97]"
+-                />
+-                <img
+-                  src={PRODUCTS[0].boxImage}
+-                  alt={`${PRODUCTS[0].title} dengan kemasan box`}
+-                  referrerPolicy="no-referrer"
+-                  className="absolute inset-0 w-full h-full object-cover rounded-lg opacity-100 scale-100 md:opacity-0 md:scale-[1.04] transition-all duration-500 ease-out md:group-hover:opacity-100 md:group-hover:scale-100 md:group-focus-visible:opacity-100 md:group-focus-visible:scale-100 pointer-events-none"
+-                />
+-              </button>
+-            </ScrollReveal>
+-          </div>
+-        </section>
++        <Hero onBuy={(p) => handleAddToCart(p, false, 1)} onDetail={setSelectedProduct} />
+ 
+         {/* Etalase Produk (6 Real Macer Perfumes) */}
+         <section
+           id="products"
+-          className="scroll-mt-20 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-12 md:py-16"
++          className="scroll-mt-12 bg-[#f5f5f7] px-4 sm:px-6 py-16 md:py-24"
+         >
++          <div className="max-w-[1200px] mx-auto">
++          <h2 className="mb-8 text-[clamp(2rem,5vw,3.5rem)] font-semibold tracking-[-0.025em]">Temukan aroma Anda.</h2>
+           <ScrollReveal direction="up">
+             <div className="flex flex-wrap items-baseline justify-between gap-4 mb-8">
+             <div
+@@ -340,7 +281,7 @@ export default function App() {
+ 
+           <div
+             key={activeTab}
+-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7"
++            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+           >
+             {displayedProducts.map((product, index) => (
+               <ScrollReveal
+@@ -352,10 +293,12 @@ export default function App() {
+                 <ProductCard
+                   product={product}
+                   onSelect={setSelectedProduct}
++                  onBuy={(p) => handleAddToCart(p, false, 1)}
+                 />
+               </ScrollReveal>
+             ))}
+           </div>
++          </div>
+         </section>
+ 
+         {/* Catatan, Pengiriman & Operasional */}
+diff --git a/src/components/Hero.tsx b/src/components/Hero.tsx
+new file mode 100644
+index 0000000..5285db6
+--- /dev/null
++++ b/src/components/Hero.tsx
+@@ -0,0 +1,50 @@
++import { lazy, Suspense, useState } from 'react';
++import { formatRupiah, PRODUCTS, SHOPEE_STORE_URL } from '../data/products';
++import { Product } from '../types';
++
++const PerfumeBottle3D = lazy(() => import('./PerfumeBottle3D'));
++
++interface Props {
++  onBuy: (p: Product) => void;
++  onDetail: (p: Product) => void;
++}
++
++export function Hero({ onBuy, onDetail }: Props) {
++  const [p, setP] = useState(PRODUCTS[0]);
++  return (
++    <section className="bg-black text-white text-center px-5 pt-12 pb-14 bg-[radial-gradient(ellipse_at_50%_45%,#34343a_0%,#000_68%)]">
++      <p className="text-[17px] font-semibold text-[#d2a866]">Macer {p.shortName}</p>
++      <h1 className="mt-1 text-[clamp(2.5rem,7vw,5rem)] font-semibold leading-[1.05] tracking-[-0.03em] [text-wrap:balance]">
++        Kehadiran yang diingat.
++      </h1>
++      <p className="mt-3 text-[clamp(1rem,2vw,1.3rem)] text-[#a1a1a6]">
++        {p.family} · Extrait de Parfum 30 ml · {formatRupiah(p.price)}
++      </p>
++      <div className="mt-5 flex justify-center items-center gap-5 flex-wrap">
++        <button type="button" disabled={p.soldOut} onClick={() => onBuy(p)}
++          className="px-6 py-2.5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] disabled:opacity-40 text-[17px] cursor-pointer">
++          {p.soldOut ? 'Habis' : 'Beli sekarang'}
++        </button>
++        <button type="button" onClick={() => onDetail(p)} className="text-[17px] text-[#2997ff] hover:underline cursor-pointer">
++          Pelajari lebih lanjut ›
++        </button>
++      </div>
++      <div className="mx-auto max-w-[760px] h-[min(62vh,560px)] min-h-[380px]">
++        <Suspense fallback={<img src={p.image} alt={p.title} className="mx-auto h-full object-contain" />}>
++          <PerfumeBottle3D product={p} />
++        </Suspense>
++      </div>
++      <div className="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Pilih aroma">
++        {PRODUCTS.map((item) => (
++          <button key={item.id} type="button" aria-pressed={item.id === p.id} onClick={() => setP(item)}
++            className={`px-4 py-2 rounded-full text-[13px] border cursor-pointer ${item.id === p.id ? 'border-[#2997ff] text-white' : 'border-white/20 text-[#a1a1a6]'}`}>
++            {item.shortName}
++          </button>
++        ))}
++      </div>
++      <a href={SHOPEE_STORE_URL} target="_blank" rel="noopener noreferrer" className="inline-block mt-5 text-[14px] text-[#2997ff] hover:underline">
++        Atau beli di Shopee ›
++      </a>
++    </section>
++  );
++}
+diff --git a/src/components/Navbar.tsx b/src/components/Navbar.tsx
+index c308f89..bcc98f7 100644
+--- a/src/components/Navbar.tsx
++++ b/src/components/Navbar.tsx
+@@ -37,8 +37,8 @@ export function Navbar({
+   };
+ 
+   return (
+-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-black/10">
+-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 h-16 md:h-[72px] flex items-center justify-between gap-8">
++    <header className="sticky top-0 z-40 w-full bg-[#fbfbfd]/75 backdrop-blur-xl backdrop-saturate-150 border-b border-black/10">
++      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 h-12 flex items-center justify-between gap-8">
+         {/* Brand logo */}
+         <a
+           href="#home"
+@@ -49,7 +49,7 @@ export function Navbar({
+             src="/assets/aistudio/image_9b682238.png"
+             alt="Logo MACER"
+             referrerPolicy="no-referrer"
+-            className="w-9 h-9 sm:w-10 sm:h-10 object-contain mix-blend-multiply select-none shrink-0"
++            className="w-7 h-7 object-contain mix-blend-multiply select-none shrink-0"
+           />
+           <span className="text-[17px] sm:text-[19px] font-extrabold tracking-[0.26em] text-black uppercase leading-none select-none">
+             MACER
+diff --git a/src/components/PerfumeBottle3D.tsx b/src/components/PerfumeBottle3D.tsx
+new file mode 100644
+index 0000000..404293b
+--- /dev/null
++++ b/src/components/PerfumeBottle3D.tsx
+@@ -0,0 +1,189 @@
++import { useEffect, useRef, useState } from 'react';
++import * as THREE from 'three';
++import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
++import { Product } from '../types';
++
++const LIQUID: Record<string, string> = {
++  'macer-blue-haven': '#e8b552', 'macer-marine-noir': '#d9c27a', 'macer-amber-intense': '#a84e12',
++  'macer-amber-wood': '#b86a1c', 'macer-royal-avant': '#cf9a35', 'macer-ambre-gold': '#e59a28',
++};
++
++function labelTexture(p: Product) {
++  const c = document.createElement('canvas');
++  c.width = 1024; c.height = 880;
++  const g = c.getContext('2d')!;
++  g.fillStyle = '#eee6d8'; g.fillRect(0, 0, 1024, 880);
++  g.strokeStyle = '#9b8c74'; g.lineWidth = 3; g.strokeRect(24, 24, 976, 832);
++  g.textAlign = 'center'; g.fillStyle = '#171513';
++  g.font = '600 150px Georgia, serif'; g.fillText('MACER', 512, 260);
++  g.font = '400 40px system-ui, sans-serif'; g.fillText('EXTRAIT DE PARFUM', 512, 340);
++  g.fillStyle = '#8a6527'; g.font = '700 72px system-ui, sans-serif'; g.fillText(p.shortName, 512, 480);
++  g.fillStyle = '#4a443c'; g.font = '400 36px system-ui, sans-serif';
++  g.fillText(p.craftedFor.toLowerCase(), 512, 590);
++  g.fillText(`30 ml · 1.0 fl.oz · batch ${p.batchCode}`, 512, 760);
++  const t = new THREE.CanvasTexture(c);
++  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
++  return t;
++}
++
++export default function PerfumeBottle3D({ product }: { product: Product }) {
++  const host = useRef<HTMLDivElement>(null);
++  const api = useRef<{ spray: () => void; set: (p: Product) => void } | null>(null);
++  const [failed, setFailed] = useState(false);
++
++  useEffect(() => {
++    const el = host.current!;
++    let renderer: THREE.WebGLRenderer;
++    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
++    catch { setFailed(true); return; }
++    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
++    el.appendChild(renderer.domElement);
++    Object.assign(renderer.domElement.style, { width: '100%', height: '100%' });
++
++    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
++    const scene = new THREE.Scene();
++    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
++    camera.position.set(0, 0.55, 9.2); camera.lookAt(0, 0.4, 0);
++    const pmrem = new THREE.PMREMGenerator(renderer);
++    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
++    const key = new THREE.DirectionalLight('#ffffff', 2); key.position.set(3, 4, 5); scene.add(key);
++    const rim = new THREE.DirectionalLight('#9fc4ff', 2.5); rim.position.set(-4, 2, -3); scene.add(rim);
++
++    const bottle = new THREE.Group(); bottle.position.y = -0.35; scene.add(bottle);
++    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, y: number, parent: THREE.Object3D = bottle) => {
++      const m = new THREE.Mesh(geo, mat); m.position.y = y; parent.add(m); return m;
++    };
++    const liquidMat = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88 });
++    add(new THREE.CylinderGeometry(0.9, 0.9, 1.95, 64), liquidMat, -0.2);
++    const profile = [[0, -1.5], [0.93, -1.5], [1, -1.4], [1, 0.95], [0.93, 1.1], [0.42, 1.2], [0.36, 1.35]]
++      .map(([x, y]) => new THREE.Vector2(x, y));
++    add(new THREE.LatheGeometry(profile, 64), new THREE.MeshPhysicalMaterial({
++      color: '#ffffff', roughness: 0.03, transparent: true, opacity: 0.2, clearcoat: 1,
++      envMapIntensity: 2, depthWrite: false, side: THREE.DoubleSide,
++    }), 0).renderOrder = 2;
++    const labelMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
++    add(new THREE.CylinderGeometry(1.012, 1.012, 1.85, 64, 1, true, -1.15, 2.3), labelMat, -0.25).renderOrder = 3;
++
++    const metal = new THREE.MeshStandardMaterial({ color: '#d8d8dc', metalness: 1, roughness: 0.25 });
++    add(new THREE.CylinderGeometry(0.4, 0.4, 0.14, 48), metal, 1.4);
++    const nozzle = new THREE.Group(); bottle.add(nozzle);
++    add(new THREE.CylinderGeometry(0.2, 0.2, 0.34, 32), metal, 1.64, nozzle);
++    add(new THREE.SphereGeometry(0.045, 12, 12), new THREE.MeshBasicMaterial({ color: '#000' }), 1.7, nozzle)
++      .position.x = 0.2;
++    const cap = add(new THREE.CylinderGeometry(0.62, 0.62, 1.1, 64),
++      new THREE.MeshStandardMaterial({ color: '#151516', roughness: 0.42, metalness: 0.35 }), 1.9);
++
++    // Mist
++    const N = 700;
++    const pos = new Float32Array(N * 3), col = new Float32Array(N * 4);
++    const vel = new Float32Array(N * 3), life = new Float32Array(N);
++    const geo = new THREE.BufferGeometry();
++    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
++    geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
++    const dot = document.createElement('canvas'); dot.width = dot.height = 64;
++    const dg = dot.getContext('2d')!;
++    const grad = dg.createRadialGradient(32, 32, 0, 32, 32, 32);
++    grad.addColorStop(0, '#fff'); grad.addColorStop(1, 'rgba(255,255,255,0)');
++    dg.fillStyle = grad; dg.fillRect(0, 0, 64, 64);
++    const mist = new THREE.Points(geo, new THREE.PointsMaterial({
++      size: 0.11, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true,
++      depthWrite: false, blending: THREE.AdditiveBlending,
++    }));
++    mist.frustumCulled = false; mist.renderOrder = 4; scene.add(mist);
++
++    let next = 0, sprayAt = -10, now = 0, open = 0, rotY = -0.25, targetY = -0.25, drag = false, lastX = 0, moved = 0;
++    const tint = new THREE.Color();
++    const emit = (count: number) => {
++      for (let n = 0; n < count; n++) {
++        const i = next++ % N;
++        pos.set([0.24, 1.35, 0], i * 3);
++        const s = 2.5 + Math.random() * 3.5;
++        vel.set([s, s * (0.12 + (Math.random() - 0.5) * 0.45), s * (Math.random() - 0.5) * 0.4], i * 3);
++        life[i] = 1;
++      }
++    };
++
++    api.current = {
++      spray: () => {
++        sprayAt = now;
++        targetY = Math.round(rotY / (Math.PI * 2)) * Math.PI * 2; // turn to face front
++      },
++      set: (p) => {
++        labelMat.map?.dispose(); labelMat.map = labelTexture(p); labelMat.needsUpdate = true;
++        liquidMat.color.set(LIQUID[p.id] ?? '#d9a441');
++        tint.set(LIQUID[p.id] ?? '#d9a441').lerp(new THREE.Color('#ffffff'), 0.7);
++        targetY += Math.PI * 2; if (reduce) rotY = targetY;
++      },
++    };
++
++    const canvas = renderer.domElement;
++    canvas.style.touchAction = 'pan-y'; canvas.style.cursor = 'grab';
++    canvas.onpointerdown = (e) => { drag = true; lastX = e.clientX; moved = 0; canvas.setPointerCapture(e.pointerId); };
++    canvas.onpointermove = (e) => {
++      if (!drag) return;
++      const dx = e.clientX - lastX; lastX = e.clientX; moved += Math.abs(dx);
++      rotY += dx * 0.01; targetY = rotY + dx * 0.08; // carries momentum on release
++    };
++    canvas.onpointerup = () => { drag = false; if (moved < 6) api.current?.spray(); };
++    canvas.onpointercancel = () => { drag = false; };
++
++    const resize = () => {
++      const w = el.clientWidth, h = el.clientHeight;
++      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
++    };
++    const ro = new ResizeObserver(resize); ro.observe(el); resize();
++
++    let last = performance.now();
++    const frame = (t: number) => {
++      const dt = Math.min((t - last) / 1000, 0.05); last = t; now += dt;
++      const k = (r: number) => 1 - Math.exp(-r * dt);
++      const age = now - sprayAt;
++      // Chases from the current value, so a second click never jumps.
++      open += ((age < 1.6 ? 1 : 0) - open) * k(11);
++      cap.position.set(-1.5 * open * open, 1.9 + 0.8 * open, 0);
++      cap.rotation.z = 0.45 * open;
++      nozzle.position.y = age > 0.25 && age < 0.65 ? -0.09 : 0;
++      if (age > 0.28 && age < 0.65) emit(reduce ? 3 : 14);
++      if (!drag) rotY += (targetY - rotY) * k(6);
++      bottle.rotation.y = rotY;
++      for (let i = 0; i < N; i++) {
++        if (life[i] <= 0) { col[i * 4 + 3] = 0; continue; }
++        life[i] -= dt * 0.7;
++        for (let a = 0; a < 3; a++) { vel[i * 3 + a] *= Math.exp(-2.8 * dt); pos[i * 3 + a] += vel[i * 3 + a] * dt; }
++        pos[i * 3 + 1] -= 0.12 * dt;
++        col.set([tint.r, tint.g, tint.b, Math.max(0, life[i]) * 0.6], i * 4);
++      }
++      // Particles start at the nozzle in bottle space
++      mist.position.y = bottle.position.y + 0.35;
++      geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
++      renderer.render(scene, camera);
++    };
++    const io = new IntersectionObserver(([e]) => {
++      last = performance.now();
++      renderer.setAnimationLoop(e.isIntersecting ? frame : null);
++    });
++    io.observe(el);
++
++    return () => {
++      io.disconnect(); ro.disconnect(); renderer.setAnimationLoop(null);
++      labelMat.map?.dispose(); pmrem.dispose(); renderer.dispose(); canvas.remove(); api.current = null;
++    };
++  }, []);
++
++  useEffect(() => { api.current?.set(product); }, [product]);
++
++  if (failed) return <img src={product.image} alt={product.title} className="w-full h-full object-contain" />;
++
++  return (
++    <div className="relative w-full h-full">
++      <div ref={host} className="absolute inset-0" role="img" aria-label={`Botol 3D ${product.title}`} />
++      <button
++        type="button"
++        onClick={() => api.current?.spray()}
++        className="absolute bottom-2 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md text-white text-[13px] whitespace-nowrap cursor-pointer"
++      >
++        Semprot · geser untuk memutar
++      </button>
++    </div>
++  );
++}
+diff --git a/src/components/ProductCard.tsx b/src/components/ProductCard.tsx
+index fbde696..4b2f1ad 100644
+--- a/src/components/ProductCard.tsx
++++ b/src/components/ProductCard.tsx
+@@ -1,65 +1,36 @@
+ import { formatRupiah } from '../data/products';
+ import { Product } from '../types';
+-import { ProductMedia } from './ProductMedia';
+ 
+ interface ProductCardProps {
+   product: Product;
+   onSelect: (product: Product) => void;
++  onBuy: (product: Product) => void;
+ }
+ 
+-export function ProductCard({ product, onSelect }: ProductCardProps) {
++export function ProductCard({ product, onSelect, onBuy }: ProductCardProps) {
+   return (
+-    <button
+-      type="button"
+-      onClick={() => onSelect(product)}
+-      className="group text-left flex flex-col h-full rounded-lg overflow-hidden bg-[#F7F7F7] border border-black/[0.06] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 cursor-pointer"
+-    >
+-      {/* Top half: boxed image on mobile; pure white bottle stage with boxed reveal on hover for desktop */}
+-      <div className="relative w-full aspect-square bg-white flex items-center justify-center p-0 md:p-5 lg:p-7 overflow-hidden">
+-        {product.soldOut && (
+-          <span className="absolute top-3.5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-[#8E9299] text-white text-[11px] font-semibold leading-none tracking-[0.02em]">
+-            Habis
+-          </span>
+-        )}
+-
+-        <ProductMedia
+-          product={product}
+-          className="opacity-0 md:opacity-100 transition-all duration-300 ease-out md:group-hover:opacity-0 md:group-hover:scale-[0.97] md:group-focus-visible:opacity-0"
+-        />
+-
+-        <img
+-          src={product.boxImage}
+-          alt={`${product.title} dengan kemasan box`}
+-          referrerPolicy="no-referrer"
+-          className="absolute inset-0 z-10 w-full h-full object-cover opacity-100 scale-100 md:opacity-0 md:scale-[1.04] transition-all duration-500 ease-out md:group-hover:opacity-100 md:group-hover:scale-100 md:group-focus-visible:opacity-100 md:group-focus-visible:scale-100 pointer-events-none"
+-        />
+-      </div>
+-
+-      {/* Bottom half: soft gray #F7F7F7 info panel */}
+-      <div className="flex-1 flex flex-col justify-between gap-2.5 px-4 py-4 sm:px-5 sm:py-5 bg-[#F7F7F7]">
+-        <div className="space-y-1">
+-          <p className="text-[12px] text-[#6B7280] flex items-center gap-1.5">
+-            <span>{product.craftedFor}</span>
+-            <span aria-hidden="true">·</span>
+-            <span>{product.size}</span>
+-          </p>
+-          <h3 className="text-[15px] leading-[1.4] font-semibold text-black">
+-            {product.title}
+-          </h3>
+-          <p className="text-[13px] leading-[1.5] text-black/65 line-clamp-2 pt-0.5">
+-            {product.summary}
+-          </p>
+-        </div>
+-
+-        <div className="flex items-baseline justify-between gap-2 pt-2">
+-          <p className="text-[14px] font-bold text-black tabular-nums whitespace-nowrap">
+-            {formatRupiah(product.price)}
+-          </p>
+-          <span className="text-[12px] font-medium text-black/70 group-hover:text-black underline underline-offset-4 decoration-black/30 group-hover:decoration-black transition-colors whitespace-nowrap">
+-            Detail
+-          </span>
++    <article className="h-full flex flex-col rounded-[28px] bg-white text-center overflow-hidden pb-7">
++      <button type="button" onClick={() => onSelect(product)} aria-label={`Lihat detail ${product.title}`}
++        className="relative aspect-square cursor-pointer">
++        <img src={product.image} alt={product.title} loading="lazy" className="w-full h-full object-contain brightness-[1.03]" />
++        <img src={product.boxImage} alt="" loading="lazy"
++          className="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 [@media(hover:hover)]:hover:opacity-100" />
++      </button>
++      <div className="flex-1 flex flex-col items-center px-6 pt-4">
++        <h3 className="text-[24px] font-semibold tracking-[-0.015em]">{product.shortName}</h3>
++        <p className="mt-1 text-[14px] text-[#6e6e73]">{product.craftedFor} · {product.family}</p>
++        <p className="mt-3 mb-4 text-[15px] leading-snug flex-1">{product.moodCaption}</p>
++        <p className="text-[17px] font-semibold tabular-nums">{formatRupiah(product.price)}</p>
++        <div className="mt-3 flex items-center gap-5">
++          <button type="button" disabled={product.soldOut} onClick={() => onBuy(product)}
++            className="px-5 py-2 rounded-full bg-[#0071e3] text-white text-[14px] disabled:opacity-40 cursor-pointer">
++            {product.soldOut ? 'Habis' : 'Beli'}
++          </button>
++          <button type="button" onClick={() => onSelect(product)} className="text-[14px] text-[#0066cc] hover:underline cursor-pointer">
++            Detail ›
++          </button>
+         </div>
+       </div>
+-    </button>
++    </article>
+   );
+ }
+diff --git a/src/index.css b/src/index.css
+index daed539..35ae992 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -1,7 +1,7 @@
+ @import "tailwindcss";
+ 
+ @theme {
+-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
++  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", system-ui, sans-serif;
+   --color-macer-surface: #F7F7F7;
+   --color-macer-muted: #9CA3AF;
+   --color-macer-soldout: #8E9299;
+@@ -61,64 +61,10 @@
+   animation: slideInRight 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+ }
+ 
+-/* Global tactile raised/lift feedback for clickable elements */
++/* Press feedback */
+ @layer base {
+-  button:not(:disabled),
+-  a[href],
+-  [role="tab"],
+-  [role="button"],
+-  label:has(input[type="checkbox"]) {
+-    transition-property: transform, translate, scale, box-shadow, background-color, border-color, color, opacity;
+-    transition-duration: 180ms;
+-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+-  }
+-
+-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+-    /* Raised lift + soft shadow for solid/bordered buttons, cards, and interactive tiles */
+-    button:not(:disabled):not([role="tab"]):not([class*="-translate-y-1/2"]):not([class*="-translate-x-1/2"]):not([class*="hover:text-black"]):hover,
+-    a[href]:not(nav a):not(header > div > a):not(footer li a):hover,
+-    label:has(input[type="checkbox"]):hover {
+-      transform: translateY(-2.5px);
+-      box-shadow:
+-        0 10px 24px -8px rgba(0, 0, 0, 0.16),
+-        0 4px 10px -4px rgba(0, 0, 0, 0.08);
+-    }
+-
+-    /* Extra lift shadow for floating CTA & product cards */
+-    button.group:not(:disabled):hover {
+-      transform: translateY(-4px);
+-      box-shadow:
+-        0 16px 34px -10px rgba(0, 0, 0, 0.12),
+-        0 6px 14px -6px rgba(0, 0, 0, 0.06);
+-    }
+-
+-    /* Subtle lift for text links, nav items, header logo, and tabs (no boxy shadow) */
+-    nav a:hover,
+-    header > div > a:hover,
+-    footer li a:hover,
+-    [role="tab"]:hover,
+-    button[class*="hover:text-black"]:not(:disabled):hover {
+-      transform: translateY(-1.5px);
+-    }
+-
+-    /* Keep centered carousel arrow buttons dead-center while popping forward */
+-    button[class*="-translate-y-1/2"]:not(:disabled):hover {
+-      scale: 1.09;
+-      box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.2);
+-    }
+-
+-    /* Tactile press-down feedback on click */
+-    button:not(:disabled):not([class*="-translate-y-1/2"]):not([class*="-translate-x-1/2"]):active,
+-    a[href]:active,
+-    label:has(input[type="checkbox"]):active {
+-      transform: translateY(0) scale(0.98);
+-      box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.12);
+-    }
+-
+-    button[class*="-translate-y-1/2"]:not(:disabled):active {
+-      scale: 0.94;
+-    }
+-  }
++  button:not(:disabled), a[href] { transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms ease; }
++  button:not(:disabled):not([class*="translate"]):active, a[href]:not([class*="translate"]):active { transform: scale(0.97); }
+ }
+ 
+ /* Scroll Reveal / Animate on Scroll (AOS) */
+@@ -165,11 +111,5 @@
+     transform: none !important;
+     transition: none !important;
+   }
+-  button:not(:disabled),
+-  a[href],
+-  [role="tab"],
+-  [role="button"],
+-  label:has(input[type="checkbox"]) {
+-    transition-duration: 0ms;
+-  }
++  button:not(:disabled), a[href] { transition-duration: 0ms; }
+ }
