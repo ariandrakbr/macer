@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", system-ui, sans-serif;
   --color-macer-surface: #F7F7F7;
   --color-macer-muted: #9CA3AF;
   --color-macer-soldout: #8E9299;
@@ -61,64 +61,10 @@
   animation: slideInRight 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Global tactile raised/lift feedback for clickable elements */
+/* Press feedback */
 @layer base {
-  button:not(:disabled),
-  a[href],
-  [role="tab"],
-  [role="button"],
-  label:has(input[type="checkbox"]) {
-    transition-property: transform, translate, scale, box-shadow, background-color, border-color, color, opacity;
-    transition-duration: 180ms;
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    /* Raised lift + soft shadow for solid/bordered buttons, cards, and interactive tiles */
-    button:not(:disabled):not([role="tab"]):not([class*="-translate-y-1/2"]):not([class*="-translate-x-1/2"]):not([class*="hover:text-black"]):hover,
-    a[href]:not(nav a):not(header > div > a):not(footer li a):hover,
-    label:has(input[type="checkbox"]):hover {
-      transform: translateY(-2.5px);
-      box-shadow:
-        0 10px 24px -8px rgba(0, 0, 0, 0.16),
-        0 4px 10px -4px rgba(0, 0, 0, 0.08);
-    }
-
-    /* Extra lift shadow for floating CTA & product cards */
-    button.group:not(:disabled):hover {
-      transform: translateY(-4px);
-      box-shadow:
-        0 16px 34px -10px rgba(0, 0, 0, 0.12),
-        0 6px 14px -6px rgba(0, 0, 0, 0.06);
-    }
-
-    /* Subtle lift for text links, nav items, header logo, and tabs (no boxy shadow) */
-    nav a:hover,
-    header > div > a:hover,
-    footer li a:hover,
-    [role="tab"]:hover,
-    button[class*="hover:text-black"]:not(:disabled):hover {
-      transform: translateY(-1.5px);
-    }
-
-    /* Keep centered carousel arrow buttons dead-center while popping forward */
-    button[class*="-translate-y-1/2"]:not(:disabled):hover {
-      scale: 1.09;
-      box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.2);
-    }
-
-    /* Tactile press-down feedback on click */
-    button:not(:disabled):not([class*="-translate-y-1/2"]):not([class*="-translate-x-1/2"]):active,
-    a[href]:active,
-    label:has(input[type="checkbox"]):active {
-      transform: translateY(0) scale(0.98);
-      box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.12);
-    }
-
-    button[class*="-translate-y-1/2"]:not(:disabled):active {
-      scale: 0.94;
-    }
-  }
+  button:not(:disabled), a[href] { transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms ease; }
+  button:not(:disabled):not([class*="translate"]):active, a[href]:not([class*="translate"]):active { transform: scale(0.97); }
 }
 
 /* Scroll Reveal / Animate on Scroll (AOS) */
@@ -165,11 +111,5 @@
     transform: none !important;
     transition: none !important;
   }
-  button:not(:disabled),
-  a[href],
-  [role="tab"],
-  [role="button"],
-  label:has(input[type="checkbox"]) {
-    transition-duration: 0ms;
-  }
+  button:not(:disabled), a[href] { transition-duration: 0ms; }
 }

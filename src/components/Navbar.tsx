@@ -37,8 +37,8 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-black/10">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 h-16 md:h-[72px] flex items-center justify-between gap-8">
+    <header className="sticky top-0 z-40 w-full bg-[#fbfbfd]/75 backdrop-blur-xl backdrop-saturate-150 border-b border-black/10">
+      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 h-12 flex items-center justify-between gap-8">
         {/* Brand logo */}
         <a
           href="#home"
@@ -49,7 +49,7 @@ export function Navbar({
             src="/assets/aistudio/image_9b682238.png"
             alt="Logo MACER"
             referrerPolicy="no-referrer"
-            className="w-9 h-9 sm:w-10 sm:h-10 object-contain mix-blend-multiply select-none shrink-0"
+            className="w-7 h-7 object-contain mix-blend-multiply select-none shrink-0"
           />
           <span className="text-[17px] sm:text-[19px] font-extrabold tracking-[0.26em] text-black uppercase leading-none select-none">
             MACER

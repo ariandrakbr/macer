@@ -1,10 +1,11 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { ArrowRight, Check, MessageCircle, PackageCheck, ShieldAlert, ShoppingBag, Truck } from 'lucide-react';
+import { Check, MessageCircle, PackageCheck, ShieldAlert, ShoppingBag, Truck } from 'lucide-react';
 import { EXTRA_PACKING_FEE, PRODUCTS, SHIPPING_INFO, SHOPEE_STORE_URL, WHATSAPP_ORDER_URL } from './data/products';
 import { auth, signOutFromFirebase } from './lib/firebase';
 import { ActiveTab, CartItem, OrderRecord, Product, UserProfile } from './types';
 import { Navbar } from './components/Navbar';
+import { Hero } from './components/Hero';
 import { ProductCard } from './components/ProductCard';
 import { QuickViewModal } from './components/QuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
@@ -209,75 +210,15 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {/* Minimalist Storefront Hero */}
-        <section className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-10 pb-8 md:pt-14 md:pb-12 border-b border-black/[0.08]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <ScrollReveal direction="up" className="lg:col-span-7 space-y-5">
-              <p className="text-[12px] font-medium tracking-[0.16em] text-[#6B7280] uppercase">
-                Extrait de Parfum 30 ml · Made in Indonesia
-              </p>
-              <h1 className="text-[clamp(2rem,3.8vw,3.2rem)] font-bold leading-[1.1] tracking-[-0.025em] text-black [text-wrap:balance]">
-                Enam karakter aroma untuk kehadiran yang tenang dan berkelas.
-              </h1>
-              <p className="text-[15px] leading-[1.68] text-black/65 max-w-[56ch]">
-                Koleksi resmi Macer Extrait de Parfum dalam botol 30 ml — mulai dari kesegaran tropis Blue Haven hingga kedalaman oud Amber Intense.
-              </p>
-              <div className="pt-1 flex flex-wrap items-center gap-3.5 sm:gap-4">
-                <a
-                  href="#products"
-                  onClick={() => setActiveTab('all')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-black text-white text-[13px] font-semibold tracking-[0.02em] hover:bg-black/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 whitespace-nowrap"
-                >
-                  <span>Lihat Etalase</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.8} />
-                </a>
-                <a
-                  href={SHOPEE_STORE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Beli di Shopee"
-                  className="inline-flex items-center gap-2.5 h-[44px] px-5 rounded-lg bg-white border border-black/15 text-black text-[13px] font-semibold tracking-[0.02em] hover:border-[#EE4D2D] hover:bg-[#FFF5F2] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 whitespace-nowrap"
-                >
-                  <img
-                    src="/assets/aistudio/image_7c72fea5.png"
-                    alt="Shopee"
-                    referrerPolicy="no-referrer"
-                    className="h-7 w-auto object-contain shrink-0"
-                  />
-                  <span>Beli di Shopee</span>
-                </a>
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal direction="left" delay={120} className="lg:col-span-5 flex items-center justify-center lg:justify-end">
-              <button
-                type="button"
-                onClick={() => setSelectedProduct(PRODUCTS[0])}
-                className="group relative w-full max-w-[360px] aspect-square bg-white rounded-lg flex items-center justify-center p-0 md:p-2 overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
-                aria-label="Lihat detail Macer Blue Haven Extrait de Parfum 30ml"
-              >
-                <img
-                  src={PRODUCTS[0].image}
-                  alt={PRODUCTS[0].title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.02] opacity-0 md:opacity-100 transition-all duration-300 ease-out md:group-hover:opacity-0 md:group-hover:scale-[0.97]"
-                />
-                <img
-                  src={PRODUCTS[0].boxImage}
-                  alt={`${PRODUCTS[0].title} dengan kemasan box`}
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover rounded-lg opacity-100 scale-100 md:opacity-0 md:scale-[1.04] transition-all duration-500 ease-out md:group-hover:opacity-100 md:group-hover:scale-100 md:group-focus-visible:opacity-100 md:group-focus-visible:scale-100 pointer-events-none"
-                />
-              </button>
-            </ScrollReveal>
-          </div>
-        </section>
+        <Hero onBuy={(p) => handleAddToCart(p, false, 1)} onDetail={setSelectedProduct} />
 
         {/* Etalase Produk (6 Real Macer Perfumes) */}
         <section
           id="products"
-          className="scroll-mt-20 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-12 md:py-16"
+          className="scroll-mt-12 bg-[#f5f5f7] px-4 sm:px-6 py-16 md:py-24"
         >
+          <div className="max-w-[1200px] mx-auto">
+          <h2 className="mb-8 text-[clamp(2rem,5vw,3.5rem)] font-semibold tracking-[-0.025em]">Temukan aroma Anda.</h2>
           <ScrollReveal direction="up">
             <div className="flex flex-wrap items-baseline justify-between gap-4 mb-8">
             <div
@@ -340,7 +281,7 @@ export default function App() {
 
           <div
             key={activeTab}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
           >
             {displayedProducts.map((product, index) => (
               <ScrollReveal
@@ -352,9 +293,11 @@ export default function App() {
                 <ProductCard
                   product={product}
                   onSelect={setSelectedProduct}
+                  onBuy={(p) => handleAddToCart(p, false, 1)}
                 />
               </ScrollReveal>
             ))}
+          </div>
           </div>
         </section>
 
