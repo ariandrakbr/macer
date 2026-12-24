@@ -7,6 +7,7 @@ export const WHATSAPP_NUMBER = '6285172062023';
 export const WHATSAPP_ORDER_URL =
   'https://wa.me/6285172062023?text=Halo+saya+.......+ingin+memesan&utm_source=chatgpt.com';
 export const SHOPEE_STORE_URL = 'https://shopee.co.id/tucsz2solb';
+export const SHOPEE_LOGO_URL = '/assets/aistudio/Shopee_logo.svg_322bdd79.webp';
 
 export function buildWhatsAppCheckoutUrl(summaryText: string): string {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(summaryText)}`;
@@ -56,6 +57,7 @@ export const PRODUCTS: Product[] = [
     },
     batchCode: '240526',
     madeIn: 'Indonesia',
+    shopeeUrl: 'https://shopee.co.id/tucsz2solb/41182409351',
   },
   {
     id: 'macer-marine-noir',
@@ -85,6 +87,7 @@ export const PRODUCTS: Product[] = [
     },
     batchCode: '240525',
     madeIn: 'Indonesia',
+    shopeeUrl: 'https://shopee.co.id/tucsz2solb/48813720175',
   },
   {
     id: 'macer-amber-intense',
@@ -114,6 +117,7 @@ export const PRODUCTS: Product[] = [
     },
     batchCode: '240527',
     madeIn: 'Indonesia',
+    shopeeUrl: 'https://shopee.co.id/tucsz2solb/43432398666',
   },
   {
     id: 'macer-amber-wood',
@@ -143,6 +147,7 @@ export const PRODUCTS: Product[] = [
     },
     batchCode: '240528',
     madeIn: 'Indonesia',
+    shopeeUrl: 'https://shopee.co.id/tucsz2solb/55463648744',
   },
   {
     id: 'macer-royal-avant',
@@ -172,6 +177,7 @@ export const PRODUCTS: Product[] = [
     },
     batchCode: '240529',
     madeIn: 'Indonesia',
+    shopeeUrl: 'https://shopee.co.id/tucsz2solb/42632417285',
   },
   {
     id: 'macer-ambre-gold',
@@ -201,5 +207,6 @@ export const PRODUCTS: Product[] = [
     },
     batchCode: '240524',
     madeIn: 'Indonesia',
+    shopeeUrl: 'https://shopee.co.id/tucsz2solb/43382434771',
   },
 ];

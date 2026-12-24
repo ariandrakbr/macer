@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { formatRupiah, PRODUCTS, SHOPEE_STORE_URL } from '../data/products';
+import { formatRupiah, PRODUCTS, SHOPEE_LOGO_URL } from '../data/products';
 import { Product } from '../types';
 import { ScentScene, scentCaption } from './ScentScene';
 
@@ -56,8 +56,18 @@ export function Hero({ onBuy, onDetail }: Props) {
           </button>
         ))}
       </div>
-      <a href={SHOPEE_STORE_URL} target="_blank" rel="noopener noreferrer" className="inline-block mt-5 text-[14px] text-[#2997ff] hover:underline">
-        Atau beli di Shopee ›
+      <a
+        href={p.shopeeUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-2 mt-5 text-[14px] text-[#2997ff] hover:underline"
+      >
+        <img
+          src={SHOPEE_LOGO_URL}
+          alt="Shopee"
+          className="h-5 w-auto object-contain shrink-0"
+        />
+        <span>Atau beli di Shopee ›</span>
       </a>
     </section>
   );

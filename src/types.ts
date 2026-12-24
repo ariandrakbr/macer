@@ -32,6 +32,7 @@ export interface Product {
   notes: ProductNotes;
   batchCode: string;
   madeIn: string;
+  shopeeUrl: string;
 }
 
 export interface CartItem {
@@ -70,4 +71,32 @@ export interface UserProfile {
   email: string;
   photoURL?: string;
   provider?: 'google' | 'local';
+}
+
+export interface ProductReview {
+  id: string;
+  productId: string;
+  buyerUsername: string;
+  anonymous: boolean;
+  rating: number;
+  reviewText: string;
+  productQuality: number;
+  sellerService: number;
+  deliveryService: number;
+  imageUrl?: string;
+  videoUrl?: string;
+  variantLabel?: string;
+  reviewDate: string;
+  replyText?: string;
+  replyDate?: string;
+  sourceUrl: string;
+}
+
+export interface ProductReviewStats {
+  count: number;
+  average: number;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+  avgQuality: number;
+  avgService: number;
+  avgDelivery: number;
 }

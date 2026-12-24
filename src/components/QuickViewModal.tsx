@@ -6,12 +6,14 @@ import {
   PackageCheck,
   Plus,
   ShieldAlert,
-  ShoppingBag,
   Truck,
   X,
 } from 'lucide-react';
-import { EXTRA_PACKING_FEE, formatRupiah, SHIPPING_INFO, SHOPEE_STORE_URL } from '../data/products';
+import { EXTRA_PACKING_FEE, formatRupiah, SHIPPING_INFO, SHOPEE_LOGO_URL } from '../data/products';
+import { getProductReviewStats } from '../data/reviews';
 import { Product } from '../types';
+import { StarRating } from './StarRating';
+import { ProductReviewsPanel } from './ProductReviews';
 
 interface QuickViewModalProps {
   product: Product | null;
@@ -75,6 +77,7 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
   if (!product) return null;
 
   const unitTotal = product.price + (extraPacking ? EXTRA_PACKING_FEE : 0);
+  const reviewStats = getProductReviewStats(product.id);
 
   const handleAdd = () => {
     if (product.soldOut) return;
@@ -313,6 +316,19 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
               <p className="mt-1 text-[12px] text-[#6B7280]">
                 {product.craftedFor} · {product.family}
               </p>
+              <div className="mt-2.5 flex items-center gap-2 text-[12.5px]">
+                <StarRating value={reviewStats.count > 0 ? reviewStats.average : 0} size="sm" />
+                {reviewStats.count > 0 ? (
+                  <span className="text-[#6e6e73] tabular-nums">
+                    <strong className="font-semibold text-[#1d1d1f]">
+                      {reviewStats.average.toFixed(1)}
+                    </strong>{' '}
+                    · {reviewStats.count} ulasan Shopee
+                  </span>
+                ) : (
+                  <span className="text-[#86868b]">Belum ada ulasan</span>
+                )}
+              </div>
             </div>
 
             <p className="text-[13.5px] leading-[1.68] text-black/75">
@@ -438,15 +454,26 @@ export function QuickViewModal({ product, onClose, onAddToCart }: QuickViewModal
             </div>
 
             <a
-              href={SHOPEE_STORE_URL}
+              href={product.shopeeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full h-11 px-5 rounded-lg bg-[#C93A12] text-white text-[13px] font-semibold hover:bg-[#AE320F] transition-colors inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 whitespace-nowrap"
+              className="w-full h-11 px-5 rounded-lg bg-[#C93A12] text-white text-[13px] font-semibold hover:bg-[#AE320F] transition-colors inline-flex items-center justify-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 whitespace-nowrap"
             >
-              <ShoppingBag className="w-4 h-4" strokeWidth={1.8} />
+              <span className="inline-flex items-center justify-center bg-white rounded-[5px] px-1 py-0.5 shrink-0">
+                <img
+                  src={SHOPEE_LOGO_URL}
+                  alt="Shopee"
+                  className="h-[22px] w-auto object-contain"
+                />
+              </span>
               <span>Beli di Shopee</span>
             </a>
           </div>
+        </div>
+
+        {/* Full-width Read-Only Shopee Reviews Panel */}
+        <div className="lg:col-span-12 border-t border-black/[0.08] bg-[#f5f5f7] px-5 sm:px-8 py-6 sm:py-8">
+          <ProductReviewsPanel productId={product.id} />
         </div>
       </div>
     </div>

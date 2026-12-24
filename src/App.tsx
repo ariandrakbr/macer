@@ -1,13 +1,14 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { Check, MessageCircle, PackageCheck, ShieldAlert, ShoppingBag, Truck } from 'lucide-react';
-import { EXTRA_PACKING_FEE, PRODUCTS, SHIPPING_INFO, SHOPEE_STORE_URL, WHATSAPP_ORDER_URL } from './data/products';
+import { Check, MessageCircle, PackageCheck, ShieldAlert, Truck } from 'lucide-react';
+import { EXTRA_PACKING_FEE, PRODUCTS, SHIPPING_INFO, SHOPEE_LOGO_URL, SHOPEE_STORE_URL, WHATSAPP_ORDER_URL } from './data/products';
 import { auth, signOutFromFirebase } from './lib/firebase';
 import { ActiveTab, CartItem, OrderRecord, Product, UserProfile } from './types';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ProductCard } from './components/ProductCard';
 import { FragranceRecommender } from './components/FragranceRecommender';
+import { CustomerReviewsSection } from './components/ProductReviews';
 import { QuickViewModal } from './components/QuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
 import { SearchOverlay } from './components/SearchOverlay';
@@ -304,6 +305,8 @@ export default function App() {
           </div>
         </section>
 
+        <CustomerReviewsSection />
+
         {/* Catatan, Pengiriman & Operasional */}
         <section
           id="pengiriman"
@@ -367,7 +370,13 @@ export default function App() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#C93A12] text-white text-[13px] font-semibold hover:bg-[#AE320F] transition-colors whitespace-nowrap"
                   >
-                    <ShoppingBag className="w-4 h-4" strokeWidth={1.8} />
+                    <span className="inline-flex items-center justify-center bg-white rounded-[4px] px-1 py-0.5 shrink-0">
+                      <img
+                        src={SHOPEE_LOGO_URL}
+                        alt="Shopee"
+                        className="h-[18px] w-auto object-contain"
+                      />
+                    </span>
                     <span>Beli di Shopee</span>
                   </a>
                   <a

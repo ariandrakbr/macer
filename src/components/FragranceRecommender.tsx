@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, RotateCcw, Search } from 'lucide-react';
+import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Loader2, RotateCcw, Search } from 'lucide-react';
 import { formatRupiah, PRODUCTS } from '../data/products';
 import { Product } from '../types';
 import { ScrollReveal } from './ScrollReveal';
@@ -89,7 +89,8 @@ const SYNONYMS: Record<string, string[]> = {
   kantor: ['elegan', 'berkelas'], mewah: ['mewah', 'gold', 'elegan'], bersih: ['bersih', 'clean'],
 };
 const IGNORED = new Set(['yang', 'dan', 'untuk', 'saya', 'aku', 'ingin', 'mau', 'aroma', 'parfum', 'wangi', 'dengan', 'tapi', 'suka']);
-const EXAMPLES = ['segar seperti laut', 'manis dan lembut', 'kayu hangat untuk malam', 'buah segar mewah'];
+const EXAMPLES = ['segar untuk pagi hari', 'manis dan lembut', 'kayu hangat untuk malam', 'buah segar mewah'];
+const NEGATIVE_TERMS = /\b(kecoa|kecoak|tikus|sampah|bangkai|kotoran|busuk|ketek|bau\s+badan|comberan|got|kentut|tinja|urin|pesing|muntah|wc|toilet|jamban|apek|amis|tai|taik|tengik|kaus\s+kaki|kaos\s+kaki|selokan|beracun|racun|pipis|ee|eek|pup)\b/i;
 
 function matchWords(product: Product, query: string): string[] {
   const text = [product.family, product.moodCaption, product.summary, product.fullDescription, product.persona,
@@ -200,6 +201,20 @@ export function FragranceRecommender({ onSelect, onBuy }: FragranceRecommenderPr
   const [occasion, setOccasion] = useState<OccasionOption>('all');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<{
+    productId: string | null;
+    available: boolean;
+    reason: string;
+    query: string;
+  } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const ranked = useMemo(() => PRODUCTS.map((product) => {
     const profile = PRODUCT_PROFILES[product.id];
@@ -236,8 +251,108 @@ export function FragranceRecommender({ onSelect, onBuy }: FragranceRecommenderPr
     });
   }, [ranked]);
 
-  const change = <T,>(set: (v: T) => void) => (v: T) => { setPicked(null); set(v); };
-  const reset = () => { setAudience('all'); setCharacter('all'); setOccasion('all'); setQuery(''); setPicked(null); };
+  const change = <T,>(set: (v: T) => void) => (v: T) => {
+    abortRef.current?.abort();
+    setAiLoading(false);
+    setAiResult(null);
+    setPicked(null);
+    set(v);
+  };
+
+  const reset = () => {
+    abortRef.current?.abort();
+    setAiLoading(false);
+    setAiResult(null);
+    setAudience('all');
+    setCharacter('all');
+    setOccasion('all');
+    setQuery('');
+    setPicked(null);
+  };
+
+  const handleAiSearch = async (e?: FormEvent) => {
+    e?.preventDefault();
+    const trimmed = query.trim();
+    if (!trimmed) return;
+
+    if (NEGATIVE_TERMS.test(trimmed)) {
+      setAiResult({
+        productId: null,
+        available: false,
+        reason: 'Maaf, aroma yang Anda cari belum tersedia dalam koleksi Macer.',
+        query: trimmed,
+      });
+      setPicked(null);
+      return;
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setAiLoading(true);
+    try {
+      const res = await fetch('/api/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: trimmed }),
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error('Recommendation request failed');
+      const data = (await res.json()) as {
+        productId?: unknown;
+        available?: unknown;
+        reason?: unknown;
+      };
+      if (controller.signal.aborted) return;
+
+      if (data.available === false || data.productId === null) {
+        const msg =
+          typeof data.reason === 'string' && data.reason.trim()
+            ? data.reason.trim()
+            : 'Maaf, aroma yang Anda cari belum tersedia dalam koleksi Macer.';
+        setAiResult({
+          productId: null,
+          available: false,
+          reason: msg,
+          query: trimmed,
+        });
+        setPicked(null);
+        return;
+      }
+
+      const matched = PRODUCTS.find((prod) => prod.id === data.productId);
+      if (!matched || typeof data.reason !== 'string' || !data.reason.trim()) {
+        throw new Error('Invalid recommendation response');
+      }
+      setAiResult({
+        productId: matched.id,
+        available: true,
+        reason: data.reason.trim(),
+        query: trimmed,
+      });
+      setPicked(matched.id);
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
+      // Silent fallback to existing local keyword matching
+      setAiResult(null);
+      setPicked(null);
+    } finally {
+      if (!controller.signal.aborted) {
+        setAiLoading(false);
+      }
+    }
+  };
+
+  const isUnavailable =
+    (aiResult && !aiResult.available) ||
+    (!aiLoading && !aiResult && query.trim().length > 0 && NEGATIVE_TERMS.test(query));
+  const unavailableMessage =
+    aiResult && !aiResult.available
+      ? aiResult.reason
+      : 'Maaf, aroma yang Anda cari belum tersedia dalam koleksi Macer.';
+  const activeReason =
+    aiResult && aiResult.available && aiResult.productId === item.id ? aiResult.reason : null;
 
   return (
     <section id="rekomendasi" className="scroll-mt-12 bg-white px-4 sm:px-6 py-16 md:py-24">
@@ -247,11 +362,37 @@ export function FragranceRecommender({ onSelect, onBuy }: FragranceRecommenderPr
           <h2 className="text-center text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[1.08] tracking-[-0.025em] [text-wrap:balance]">
             Ceritakan aroma impian Anda.
           </h2>
-          <label className="mt-7 mx-auto max-w-[620px] flex items-center gap-3 rounded-full bg-[#f5f5f7] px-5 py-3.5 focus-within:ring-2 ring-[#0071e3]">
-            <Search className="w-5 h-5 text-[#6e6e73]" />
-            <input value={query} onChange={(e) => change(setQuery)(e.target.value)} aria-label="Deskripsikan aroma"
-              placeholder="Contoh: segar seperti laut" className="flex-1 min-w-0 bg-transparent text-[16px] outline-none" />
-          </label>
+          <form
+            onSubmit={(e) => void handleAiSearch(e)}
+            className="mt-7 mx-auto max-w-[680px] flex items-center gap-2 rounded-full bg-[#f5f5f7] pl-5 pr-2 py-2 focus-within:ring-2 ring-[#0071e3]"
+          >
+            <Search className="w-5 h-5 text-[#6e6e73] shrink-0" />
+            <input
+              value={query}
+              onChange={(e) => change(setQuery)(e.target.value)}
+              aria-label="Deskripsikan aroma"
+              placeholder="Contoh: segar untuk pagi hari"
+              maxLength={300}
+              className="flex-1 min-w-0 bg-transparent text-[16px] py-1.5 outline-none"
+            />
+            <button
+              type="submit"
+              disabled={aiLoading || !query.trim()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1d1d1f] hover:bg-black disabled:opacity-40 text-white text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed"
+            >
+              {aiLoading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Mencari...</span>
+                </>
+              ) : (
+                <>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Cari Aroma</span>
+                </>
+              )}
+            </button>
+          </form>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {EXAMPLES.map((e) => (
               <button key={e} type="button" onClick={() => change(setQuery)(e)}
@@ -259,7 +400,13 @@ export function FragranceRecommender({ onSelect, onBuy }: FragranceRecommenderPr
             ))}
           </div>
           <p role="status" className="mt-2 min-h-5 text-center text-[13px] text-[#6e6e73]">
-            {unknown ? 'Belum ada kata yang cocok. Coba “kayu”, “bunga”, “manis”, atau “laut”.' : ''}
+            {aiLoading
+              ? 'Sedang mencocokkan karakter aroma terbaik untuk Anda...'
+              : isUnavailable
+              ? ''
+              : unknown && !activeReason
+              ? 'Belum ada kata yang cocok. Tekan “Cari Aroma” atau coba “kayu”, “bunga”, “manis”, atau “laut”.'
+              : ''}
           </p>
         </ScrollReveal>
 
@@ -274,6 +421,28 @@ export function FragranceRecommender({ onSelect, onBuy }: FragranceRecommenderPr
           )}
         </div>
 
+        {isUnavailable ? (
+          <div className="rec-in rounded-[28px] bg-[#f5f5f7] px-6 py-14 sm:py-20 text-center flex flex-col items-center justify-center gap-3">
+            <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center border border-black/[0.06]">
+              <Search className="w-5 h-5 text-[#86868b]" strokeWidth={1.6} />
+            </div>
+            <h3 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+              Belum tersedia
+            </h3>
+            <p className="max-w-[44ch] text-[15px] leading-relaxed text-[#6e6e73]">
+              {unavailableMessage}
+            </p>
+            <button
+              type="button"
+              onClick={reset}
+              className="mt-3 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1d1d1f] hover:bg-black text-white text-[13.5px] font-medium transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Coba deskripsi lain</span>
+            </button>
+          </div>
+        ) : (
+        <>
         <div className="grid lg:grid-cols-2 rounded-[28px] bg-[#f5f5f7] overflow-hidden">
           <div
             className="relative aspect-square lg:aspect-auto lg:min-h-[480px] overflow-hidden transition-colors duration-500"
@@ -322,7 +491,13 @@ export function FragranceRecommender({ onSelect, onBuy }: FragranceRecommenderPr
           </div>
           <div key={item.id} className="rec-in p-6 sm:p-9 flex flex-col gap-4">
             <p className="text-[13px] font-semibold text-[#8a6527]">
-              {asked > 0 ? `${top.met} dari ${asked} pilihan Anda cocok` : query && top.words.length ? 'Paling sesuai dengan cerita Anda' : 'Signature favorit'}
+              {activeReason
+                ? 'Paling sesuai dengan cerita Anda'
+                : asked > 0
+                ? `${top.met} dari ${asked} pilihan Anda cocok`
+                : query && top.words.length
+                ? 'Paling sesuai dengan cerita Anda'
+                : 'Signature favorit'}
             </p>
             <h3 className="text-[clamp(1.8rem,3.5vw,2.6rem)] font-semibold tracking-[-0.025em]">Macer {item.shortName}</h3>
             {top.words.length > 0 && (
@@ -330,10 +505,15 @@ export function FragranceRecommender({ onSelect, onBuy }: FragranceRecommenderPr
                 {top.words.map((w) => <span key={w} className="px-2.5 py-1 rounded-full bg-[#0071e3]/10 text-[#0066cc] text-[12px]">✓ {w}</span>)}
               </p>
             )}
-            <p className="text-[15px] leading-relaxed">{buildReasonText(item,
-              item.category === audience ? audience : 'all',
-              PRODUCT_PROFILES[item.id]?.characters.includes(character as never) ? character : 'all',
-              PRODUCT_PROFILES[item.id]?.occasions.includes(occasion as never) ? occasion : 'all')}</p>
+            <p className="text-[15px] leading-relaxed">
+              {activeReason ??
+                buildReasonText(
+                  item,
+                  item.category === audience ? audience : 'all',
+                  PRODUCT_PROFILES[item.id]?.characters.includes(character as never) ? character : 'all',
+                  PRODUCT_PROFILES[item.id]?.occasions.includes(occasion as never) ? occasion : 'all'
+                )}
+            </p>
             <dl className="text-[13px] divide-y divide-black/10">
               {([['Top', item.notes.top], ['Middle', item.notes.middle], ['Base', item.notes.base]] as const).map(([k, v], i) => (
                 <div key={k} className="rec-in flex gap-4 py-2" style={{ animationDelay: `${120 + i * 60}ms` }}>
@@ -389,6 +569,8 @@ export function FragranceRecommender({ onSelect, onBuy }: FragranceRecommenderPr
             </button>
           ))}
         </div>
+        </>
+        )}
       </div>
     </section>
   );
