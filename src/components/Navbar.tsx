@@ -46,10 +46,10 @@ export function Navbar({
           className="flex items-center gap-2.5 sm:gap-3 shrink-0 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-sm"
         >
           <img
-            src="/assets/aistudio/image_9b682238.png"
+            src="/macer-logo-transparent.png"
             alt="Logo MACER"
             referrerPolicy="no-referrer"
-            className="w-7 h-7 object-contain mix-blend-multiply select-none shrink-0"
+            className="w-7 h-7 object-contain select-none shrink-0"
           />
           <span className="text-[17px] sm:text-[19px] font-extrabold tracking-[0.26em] text-black uppercase leading-none select-none">
             MACER
