@@ -213,6 +213,8 @@ export default function App() {
       <main className="flex-1">
         <Hero onBuy={(p) => handleAddToCart(p, false, 1)} onDetail={setSelectedProduct} />
 
+        <FragranceRecommender onSelect={setSelectedProduct} onBuy={(p) => handleAddToCart(p, false, 1)} />
+
         {/* Etalase Produk (6 Real Macer Perfumes) */}
         <section
           id="products"
@@ -301,12 +303,6 @@ export default function App() {
           </div>
           </div>
         </section>
-
-        {/* Saran & Rekomendasi Parfum */}
-        <FragranceRecommender
-          onSelect={setSelectedProduct}
-          onBuy={(p) => handleAddToCart(p, false, 1)}
-        />
 
         {/* Catatan, Pengiriman & Operasional */}
         <section

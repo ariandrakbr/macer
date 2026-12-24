@@ -63,7 +63,9 @@ function labelTexture(p: Product) {
   return t;
 }
 
-export default function PerfumeBottle3D({ product }: { product: Product }) {
+export default function PerfumeBottle3D({ product, onSpray }: { product: Product; onSpray?: () => void }) {
+  const notify = useRef(onSpray);
+  notify.current = onSpray; // the scene is built once, so read the latest callback through a ref
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ spray: () => void; set: (p: Product) => void } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -80,7 +82,7 @@ export default function PerfumeBottle3D({ product }: { product: Product }) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-    camera.position.set(0, 0.9, 9.8); camera.lookAt(0, 0.4, 0);
+    camera.position.set(0, 0.7, 10.6); camera.lookAt(0, 0.2, 0);
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     const key = new THREE.DirectionalLight('#ffffff', 2); key.position.set(3, 4, 5); scene.add(key);
@@ -114,7 +116,7 @@ export default function PerfumeBottle3D({ product }: { product: Product }) {
     add(new THREE.TubeGeometry(tube, 64, 0.035, 16),
       new THREE.MeshStandardMaterial({ color: '#f4f4f4', roughness: 0.2, metalness: 0.2 }), 0);
 
-    const labelMat = new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.6 });
+    const labelMat = new THREE.MeshStandardMaterial({ color: '#b9b3a8', roughness: 0.9, envMapIntensity: 0.4 });
     add(new THREE.CylinderGeometry(1.008, 1.008, 2, 128, 1, true, -1.35, 2.7), labelMat, 0.04).renderOrder = 4;
 
     // Silver crimp pump with threaded stem
@@ -175,6 +177,7 @@ export default function PerfumeBottle3D({ product }: { product: Product }) {
     api.current = {
       spray: () => {
         sprayAt = now;
+        notify.current?.();
         targetY = Math.round(rotY / (Math.PI * 2)) * Math.PI * 2; // turn to face front
       },
       set: (p) => {
